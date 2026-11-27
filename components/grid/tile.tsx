@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import Image from "next/image";
+import { SaleBadge } from "components/marketing/sale-context";
 import Label from "../label";
 
 export function GridTileImage({
@@ -37,6 +38,7 @@ export function GridTileImage({
           {...props}
         />
       ) : null}
+      {label ? <SaleBadge /> : null}
       {label ? (
         <Label
           title={label.title}

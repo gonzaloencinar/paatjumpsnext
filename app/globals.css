@@ -184,3 +184,29 @@ button {
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.646 0.222 41.116);
 }
+
+/* ── Skins de campaña (data-skin en <html>, lo pone el layout según lib/sale.ts) ──
+   Las utilidades de Tailwind v4 leen var(--color-orange-*), así que remapear
+   esas variables recolorea TODOS los acentos de marca (CTAs, precios, hovers)
+   sin tocar componentes.
+   - black-friday: se queda el naranja de marca sobre negro puro.
+   - cyber-monday: neón — primario fucsia, hovers/acentos suaves en cian. */
+html[data-skin="black-friday"] body {
+  background-color: #000;
+}
+
+html[data-skin="cyber-monday"] {
+  --color-orange-300: oklch(86.5% 0.127 207.078); /* cyan-300 */
+  --color-orange-400: oklch(78.9% 0.154 211.53); /* cyan-400 */
+  --color-orange-500: oklch(66.7% 0.295 322.15); /* fuchsia-500 */
+  --color-orange-600: oklch(59.1% 0.293 322.896); /* fuchsia-600 */
+  --color-orange-700: oklch(51.8% 0.253 323.949); /* fuchsia-700 */
+  --primary: oklch(59.1% 0.293 322.896);
+  --ring: oklch(59.1% 0.293 322.896);
+}
+html[data-skin="cyber-monday"] body {
+  background-image:
+    radial-gradient(60% 40% at 0% 0%, rgb(192 38 211 / 0.12), transparent 70%),
+    radial-gradient(50% 40% at 100% 10%, rgb(34 211 238 / 0.1), transparent 70%);
+  background-attachment: fixed;
+}

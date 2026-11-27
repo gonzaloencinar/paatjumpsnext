@@ -9,6 +9,10 @@ const cartFragment = /* GraphQL */ `
       applicable
     }
     discountAllocations {
+      __typename
+      ... on CartAutomaticDiscountAllocation {
+        title
+      }
       discountedAmount {
         amount
         currencyCode

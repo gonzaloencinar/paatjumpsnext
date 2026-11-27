@@ -99,7 +99,12 @@ export type ShopifyCart = {
   id: string | undefined;
   checkoutUrl: string;
   discountCodes: { code: string; applicable: boolean }[];
-  discountAllocations: { discountedAmount: Money }[];
+  // __typename distingue el descuento automático (Black Friday…) del código.
+  discountAllocations: {
+    __typename?: string;
+    title?: string;
+    discountedAmount: Money;
+  }[];
   cost: {
     subtotalAmount: Money;
     totalAmount: Money;

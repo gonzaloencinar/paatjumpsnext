@@ -6,6 +6,8 @@ import { Navbar } from "components/layout/navbar";
 import { AnnouncementBar } from "components/marketing/announcement-bar";
 import { DiscountCodeHandler } from "components/marketing/discount-code-handler";
 import { FreeShippingBar } from "components/marketing/free-shipping-bar";
+import { SaleBar } from "components/marketing/sale-bar";
+import { SaleProvider } from "components/marketing/sale-context";
 import { WelcomeToast } from "components/welcome-toast";
 import { getAnnouncedPromotion, getPromotionByCode } from "lib/crm/promotions";
 import { geist } from "lib/fonts";
@@ -14,6 +16,7 @@ import { browsePath } from "lib/i18n/routes";
 import { getCart } from "lib/shopify";
 import { IDENTITY_COOKIE } from "lib/crm/identity";
 import { COUNTRY_COOKIE } from "lib/i18n/config";
+import { activeSale } from "lib/sale";
 import { shippingZone } from "lib/shipping";
 import { baseUrl, cn } from "lib/utils";
 import { cookies, headers } from "next/headers";
@@ -77,6 +80,16 @@ export default async function StoreLayout({
   const region = headerList.get("x-vercel-ip-country-region") ?? "";
   const zone = shippingZone(country, region);
 
+  // Campaña con fecha (Black Friday / Cyber Monday): skin + barra + precios
+  // tachados. Se evalúa en cada petición, así que entra y sale sola a su hora.
+  // SALE_PREVIEW_AT (ISO, solo fuera de producción) simula otra fecha para
+  // previsualizar una skin: SALE_PREVIEW_AT=2026-11-30T10:00:00Z pnpm dev
+  const previewAt =
+    process.env.NODE_ENV !== "production" && process.env.SALE_PREVIEW_AT
+      ? Date.parse(process.env.SALE_PREVIEW_AT)
+      : NaN;
+  const sale = activeSale(Number.isNaN(previewAt) ? Date.now() : previewAt);
+
   // Barra sticky de captación: la ocultamos si el visitante ya tiene el
   // código de la promo anunciada AHORA (no le pedimos lo que ya tiene), si
   // tiene un código de afiliado (no lo pisamos con la promo general), o si ya
@@ -115,7 +128,11 @@ export default async function StoreLayout({
   };
 
   return (
-    <html lang={locale} className={cn("dark", "font-sans", geist.variable)}>
+    <html
+      lang={locale}
+      className={cn("dark", "font-sans", geist.variable)}
+      data-skin={sale?.skin}
+    >
       <body className="bg-neutral-50 text-black selection:bg-orange-500 selection:text-white dark:bg-neutral-950 dark:text-white">
         <Script id="ms-clarity" strategy="afterInteractive">
           {`(function(c,l,a,r,i,t,y){
@@ -136,24 +153,28 @@ export default async function StoreLayout({
         />
         <LocaleProvider locale={locale}>
           <ShippingProvider zone={zone}>
-            <CartProvider cartPromise={cart}>
-              {showAnnouncement && promo ? (
-                <AnnouncementBar
-                  name={promo.name}
-                  percentage={promo.percentage}
-                  code={promo.code}
-                />
-              ) : (
-                <FreeShippingBar />
-              )}
-              <Navbar locale={locale} />
-              <main>
-                {children}
-                <WelcomeToast />
-              </main>
-              <DiscountCodeHandler />
-              <AttributionTracker />
-            </CartProvider>
+            <SaleProvider sale={sale}>
+              <CartProvider cartPromise={cart}>
+                {sale ? (
+                  <SaleBar sale={sale} />
+                ) : showAnnouncement && promo ? (
+                  <AnnouncementBar
+                    name={promo.name}
+                    percentage={promo.percentage}
+                    code={promo.code}
+                  />
+                ) : (
+                  <FreeShippingBar />
+                )}
+                <Navbar locale={locale} />
+                <main>
+                  {children}
+                  <WelcomeToast />
+                </main>
+                <DiscountCodeHandler />
+                <AttributionTracker />
+              </CartProvider>
+            </SaleProvider>
           </ShippingProvider>
         </LocaleProvider>
         <Toaster closeButton />

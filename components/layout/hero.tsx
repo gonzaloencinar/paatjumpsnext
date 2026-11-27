@@ -1,4 +1,5 @@
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
+import { SaleHeroBadge } from "components/marketing/sale-bar";
 import { defaultLocale, type Locale } from "lib/i18n/config";
 import { browsePath } from "lib/i18n/routes";
 import { getDictionary, type Dictionary } from "lib/i18n/dictionaries";
@@ -47,6 +48,7 @@ export function Hero({ locale = defaultLocale }: { locale?: Locale }) {
           {/* ── Copy ───────────────────────────────────────────────────── */}
           <div className="z-10 flex flex-col items-center md:col-span-6">
             <div className="flex max-w-xl flex-col items-start text-left">
+              <SaleHeroBadge />
               <h1 className="text-4xl leading-[0.95] font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
                 {/* El espacio antes del <br /> evita que el texto plano (lo que
                     lee Google) junte las dos líneas: «combas​son iguales». */}

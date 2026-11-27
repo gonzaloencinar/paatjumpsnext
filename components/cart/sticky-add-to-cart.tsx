@@ -29,6 +29,7 @@ export function StickyAddToCart({ product }: { product: Product }) {
           <Price
             className="text-sm text-white/70"
             amount={product.priceRange.maxVariantPrice.amount}
+            sale
             currencyCode={product.priceRange.maxVariantPrice.currencyCode}
           />
         </div>

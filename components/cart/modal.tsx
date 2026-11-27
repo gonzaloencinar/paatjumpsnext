@@ -43,11 +43,17 @@ export default function CartModal() {
   // Código promocional aplicado al carrito (llegó por enlace ?code=… o pegado).
   const appliedCode =
     cart?.discountCodes?.find((d) => d.applicable)?.code ?? null;
-  const discountAmount =
-    cart?.discountAllocations?.reduce(
-      (sum, a) => sum + Number(a.discountedAmount.amount),
-      0,
-    ) ?? 0;
+  // Descuentos a nivel de carrito: el automático de campaña (Black Friday −20%,
+  // lib/sale.ts) va en su propia fila; el resto es del código aplicado.
+  const allocations = cart?.discountAllocations ?? [];
+  const isAutomatic = (a: (typeof allocations)[number]) =>
+    a.__typename === "CartAutomaticDiscountAllocation";
+  const sumAmounts = (list: typeof allocations) =>
+    list.reduce((sum, a) => sum + Number(a.discountedAmount.amount), 0);
+  const automaticAllocations = allocations.filter(isAutomatic);
+  const automaticAmount = sumAmounts(automaticAllocations);
+  const automaticTitle = automaticAllocations[0]?.title ?? null;
+  const discountAmount = sumAmounts(allocations.filter((a) => !isAutomatic(a)));
   const formatMoney = (value: number) =>
     new Intl.NumberFormat(localeTag(locale), {
       style: "currency",
@@ -234,6 +240,14 @@ export default function CartModal() {
                     />
                   ) : null}
                   <div className="py-4 text-sm text-white/60">
+                    {automaticAmount > 0 ? (
+                      <div className="mb-3 flex items-center justify-between border-b border-neutral-200 pb-1 dark:border-neutral-700">
+                        <p>{automaticTitle ?? t.cart.discountApplied}</p>
+                        <p className="text-right font-medium text-orange-500">
+                          −{formatMoney(automaticAmount)}
+                        </p>
+                      </div>
+                    ) : null}
                     {appliedCode ? (
                       <div className="mb-3 flex items-center justify-between border-b border-neutral-200 pb-1 dark:border-neutral-700">
                         <p>{t.cart.discountApplied}</p>

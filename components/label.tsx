@@ -28,6 +28,7 @@ const Label = ({
         <Price
           className="flex-none rounded-full bg-orange-600 p-2 text-white"
           amount={amount}
+          sale
           currencyCode={currencyCode}
           currencyCodeClassName="hidden @[275px]/label:inline"
         />

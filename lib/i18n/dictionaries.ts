@@ -227,6 +227,16 @@ const es = {
     ariaLabel: "Envío gratis",
     fromPrefix: "Envío gratis a partir de",
   },
+  sale: {
+    ariaLabel: "Rebajas",
+    "black-friday": "Black Friday",
+    "cyber-monday": "Cyber Monday",
+    offer: "−{pct}% en todas las combas",
+    endsIn: "Termina en",
+    lastDay: "Último día",
+    cta: "Ver combas",
+    heroNote: "Descuento aplicado automáticamente en el carrito",
+  },
   discount: {
     appliedTitle: "Código {code} aplicado",
     appliedDescription: "Verás el descuento en tu carrito y en el checkout.",
@@ -452,6 +462,16 @@ const en = {
   shippingBar: {
     ariaLabel: "Free shipping",
     fromPrefix: "Free shipping on orders over",
+  },
+  sale: {
+    ariaLabel: "Sale",
+    "black-friday": "Black Friday",
+    "cyber-monday": "Cyber Monday",
+    offer: "−{pct}% on all jump ropes",
+    endsIn: "Ends in",
+    lastDay: "Last day",
+    cta: "Shop jump ropes",
+    heroNote: "Discount applied automatically in your cart",
   },
   discount: {
     appliedTitle: "Code {code} applied",
