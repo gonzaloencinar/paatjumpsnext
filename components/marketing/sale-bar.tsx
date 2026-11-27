@@ -56,7 +56,7 @@ export function SaleBar({ sale }: { sale: Sale }) {
             "font-black tracking-tight uppercase italic " +
             (cyber
               ? "font-mono text-cyan-200 not-italic drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]"
-              : "bg-gradient-to-r from-orange-500 to-amber-300 bg-clip-text text-transparent")
+              : "bg-gradient-to-r from-orange-500 to-amber-300 bg-clip-text pr-[0.2em] text-transparent")
           }
         >
           {t.sale[sale.skin]}
@@ -104,7 +104,7 @@ export function SaleHeroBadge() {
           "text-5xl leading-none font-black tracking-tighter uppercase sm:text-6xl lg:text-7xl " +
           (cyber
             ? "bg-gradient-to-r from-fuchsia-500 via-violet-400 to-cyan-300 bg-clip-text font-mono text-transparent"
-            : "bg-gradient-to-r from-orange-500 via-orange-400 to-amber-300 bg-clip-text text-transparent italic")
+            : "bg-gradient-to-r from-orange-500 via-orange-400 to-amber-300 bg-clip-text pr-[0.15em] text-transparent italic")
         }
       >
         {t.sale[sale.skin]}
