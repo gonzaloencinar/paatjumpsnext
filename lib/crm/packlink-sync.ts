@@ -1,7 +1,10 @@
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { convexMutation, convexQuery } from "@/lib/convex/server";
-import { createOrderFulfillment } from "@/lib/shopify/admin";
+import {
+  createOrderFulfillment,
+  replaceOrderTracking,
+} from "@/lib/shopify/admin";
 import {
   geneiLabelRoute,
   getGeneiLabelPdf,
@@ -9,6 +12,7 @@ import {
   getGeneiTrackingUrl,
   parseGeneiDetail,
 } from "./genei";
+import { PACKLINK_DRAFT_STATES } from "./packlink";
 
 // Sincronización Packlink PRO → CRM: trae los envíos con su COSTE REAL
 // (lo que pagamos al transportista) para el cierre de mes de /admin/finance
@@ -449,6 +453,8 @@ export async function syncGeneiShipments(): Promise<{ synced: number }> {
 // notificación al cliente) + pedido marcado como enviado en el CRM. Cada
 // envío se empuja una sola vez (fulfillment_synced_at); si el pedido ya
 // estaba enviado (fulfillment manual o módulo de Packlink), solo se marca.
+// Con varias etiquetas para un pedido manda la última comprada: su tracking
+// sustituye en Shopify al de la anterior.
 export async function pushPacklinkFulfillments(): Promise<{
   fulfilled: number;
   errors: number;
@@ -467,17 +473,38 @@ export async function pushPacklinkFulfillments(): Promise<{
     });
     if (!order) continue;
 
+    // Filas en orden de creación (índice by_order_id)
+    const siblings = await convexQuery(api.shipments.shipmentsByOrder, {
+      orderId: shipment.orderId,
+    });
+    const latest = siblings
+      .filter((row) => isPurchasedShipment(row.state))
+      .at(-1);
+    const superseded =
+      latest != null && latest.reference !== shipment.reference;
+    // Hubo otra etiqueta antes (aunque luego se cancelara): no es un borrador
+    const replacesAnother = siblings.some(
+      (row) =>
+        row.reference !== shipment.reference &&
+        !PACKLINK_DRAFT_STATES.has((row.state ?? "DRAFT").toUpperCase()),
+    );
+    const tracking = {
+      number: shipment.tracking,
+      company: shipment.carrier,
+      url: shipment.trackingUrl,
+    };
+
     try {
-      if (order.fulfillmentStatus !== "fulfilled" && !order.cancelledAt) {
-        await createOrderFulfillment(order.orderId, {
-          number: shipment.tracking,
-          company: shipment.carrier,
-          url: shipment.trackingUrl,
-        });
+      if (superseded || order.cancelledAt) {
+        // Etiqueta sustituida o pedido cancelado: nada que contar al cliente
+      } else if (order.fulfillmentStatus !== "fulfilled") {
+        await createOrderFulfillment(order.orderId, tracking);
         await convexMutation(api.shipments.markOrderFulfilled, {
           orderId: order.orderId,
         });
         fulfilled += 1;
+      } else if (replacesAnother) {
+        await replaceOrderTracking(order.orderId, tracking);
       }
       await convexMutation(api.shipments.markFulfillmentSynced, {
         reference: shipment.reference,

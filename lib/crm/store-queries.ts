@@ -54,17 +54,6 @@ export type OrderShipment = {
   label_url: string | null;
 };
 
-// Si un pedido acumulara más de un envío se muestra el más relevante
-const PHASE_RANK: Record<PacklinkPhase, number> = {
-  cancelado: 0,
-  borrador: 1,
-  etiqueta: 2,
-  recogida: 3,
-  enviado: 4,
-  entregado: 5,
-  incidencia: 6,
-};
-
 type ShipmentRow = FunctionReturnType<
   typeof api.store.shipmentsForOrders
 >[number];
@@ -91,13 +80,14 @@ function toShipment(row: ShipmentRow): OrderShipment {
   };
 }
 
-// Envío Packlink por pedido: match por order_id (creados desde el CRM) y por
+// Envíos por pedido (puede haber varias etiquetas): el vigente primero, es
+// decir, el más reciente sin cancelar; los cancelados al final. Match por order_id (creados desde el CRM) y por
 // custom_reference = nombre del pedido (respaldo hasta que el sync enlaza).
 async function getOrderShipments(
   orders: { id: number; name: string | null }[],
-): Promise<Map<number, OrderShipment>> {
-  const best = new Map<number, OrderShipment>();
-  if (orders.length === 0) return best;
+): Promise<Map<number, OrderShipment[]>> {
+  const byOrder = new Map<number, OrderShipment[]>();
+  if (orders.length === 0) return byOrder;
 
   const names = orders.map((o) => o.name).filter(Boolean) as string[];
   const rows = await convexQuery(api.store.shipmentsForOrders, {
@@ -112,13 +102,17 @@ async function getOrderShipments(
     const orderId =
       row.orderId ?? nameToId.get(row.customReference ?? "") ?? null;
     if (orderId == null) continue;
-    const shipment = toShipment(row);
-    const current = best.get(orderId);
-    if (!current || PHASE_RANK[shipment.phase] > PHASE_RANK[current.phase]) {
-      best.set(orderId, shipment);
-    }
+    const list = byOrder.get(orderId) ?? [];
+    list.unshift(toShipment(row)); // la query devuelve orden de creación
+    byOrder.set(orderId, list);
   }
-  return best;
+  for (const list of byOrder.values()) {
+    list.sort(
+      (a, b) =>
+        Number(a.phase === "cancelado") - Number(b.phase === "cancelado"),
+    );
+  }
+  return byOrder;
 }
 
 export type OrdersViewParams = {
@@ -228,15 +222,19 @@ export async function getOrdersView(params: OrdersViewParams) {
   }));
 
   const shipments = await getOrderShipments(orders);
+  // Con varias etiquetas basta con que una cumpla el filtro (como los KPIs)
+  const someShipment = (
+    orderId: number,
+    match: (shipment: OrderShipment) => boolean,
+  ) => shipments.get(orderId)?.some(match) ?? false;
 
   // Filtros en memoria: fase del envío, recogida y urgente 24h
   const today = madridToday();
   const tomorrow = madridDayOffset(today, 1);
   if (params.envio) {
     orders = orders.filter((order) => {
-      const shipment = shipments.get(order.id);
-      if (params.envio === "sin") return !shipment;
-      return shipment?.phase === params.envio;
+      if (params.envio === "sin") return !shipments.has(order.id);
+      return someShipment(order.id, (s) => s.phase === params.envio);
     });
   }
   if (params.recogida) {
@@ -249,8 +247,8 @@ export async function getOrdersView(params: OrdersViewParams) {
             ? params.recogida
             : null;
     if (target) {
-      orders = orders.filter(
-        (order) => shipments.get(order.id)?.collection_date === target,
+      orders = orders.filter((order) =>
+        someShipment(order.id, (s) => s.collection_date === target),
       );
     }
   } else if (params.rdesde || params.rhasta) {
@@ -259,10 +257,11 @@ export async function getOrdersView(params: OrdersViewParams) {
     const to =
       params.rhasta && DATE_RE.test(params.rhasta) ? params.rhasta : null;
     if (from || to) {
-      orders = orders.filter((order) => {
-        const date = shipments.get(order.id)?.collection_date;
-        return date != null && (!from || date >= from) && (!to || date <= to);
-      });
+      orders = orders.filter((order) =>
+        someShipment(order.id, ({ collection_date: date }) =>
+          Boolean(date && (!from || date >= from) && (!to || date <= to)),
+        ),
+      );
     }
   }
   if (params.urgente === "1") {

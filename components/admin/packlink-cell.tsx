@@ -6,6 +6,7 @@ import {
   ChevronDownIcon,
   CreditCardIcon,
   ExternalLinkIcon,
+  PlusIcon,
   PrinterIcon,
   RefreshCwIcon,
   Trash2Icon,
@@ -218,6 +219,7 @@ function ParcelFields({
 function ServiceDialog({
   orderId,
   reference,
+  additional = false,
   units,
   open,
   onOpenChange,
@@ -225,6 +227,8 @@ function ServiceDialog({
   orderId: number;
   /** con referencia = cambiar servicio de un borrador; sin ella = crear */
   reference?: string;
+  /** otra etiqueta para un pedido que ya tiene una */
+  additional?: boolean;
   /** unidades del pedido: con más de 2 hay que revisar medidas y peso */
   units: number;
   open: boolean;
@@ -316,7 +320,13 @@ function ServiceDialog({
             dims,
             dniValue,
           )
-        : await createPacklinkDraftAction(orderId, selectedKey, dims, dniValue);
+        : await createPacklinkDraftAction(
+            orderId,
+            selectedKey,
+            dims,
+            dniValue,
+            additional,
+          );
       if ("error" in result) {
         toast.error(result.error);
       } else {
@@ -337,7 +347,9 @@ function ServiceDialog({
           <DialogTitle>
             {reference
               ? "Cambiar servicio de envío"
-              : "Elegir servicio de envío"}
+              : additional
+                ? "Generar otra etiqueta"
+                : "Elegir servicio de envío"}
           </DialogTitle>
           <DialogDescription>
             Packlink PRO y Genei a la vez · precios sin IVA ·
@@ -345,6 +357,12 @@ function ServiceDialog({
             {urgent ? " · el cliente eligió URGENTE 24h en el checkout" : ""}
           </DialogDescription>
         </DialogHeader>
+        {additional ? (
+          <p className="text-xs">
+            La etiqueta anterior no se cancela ni se reembolsa sola: si no la
+            vas a usar, cancélala en el panel de su proveedor.
+          </p>
+        ) : null}
         {reviewing ? (
           <p className="text-xs text-amber-400">
             <AlertTriangleIcon aria-hidden className="mr-1 inline size-3" />
@@ -422,11 +440,14 @@ function ServiceDialog({
 function PayDialog({
   orderId,
   shipment,
+  replacesTracking,
   open,
   onOpenChange,
 }: {
   orderId: number;
   shipment: PacklinkCellShipment;
+  /** pedido ya enviado con otra etiqueta: cambia el tracking en Shopify */
+  replacesTracking: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -478,6 +499,9 @@ function PayDialog({
             {shipment.provider === "genei"
               ? "El cargo va al saldo de tu cuenta Genei."
               : "El cargo va al método de pago de tu cuenta Packlink PRO."}
+            {replacesTracking
+              ? " El tracking nuevo sustituirá al anterior en Shopify y el cliente recibirá un email con él."
+              : ""}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -523,8 +547,9 @@ export function PacklinkCell({
   units,
   awaitingId,
   canCreate,
+  canAdd,
   orderFulfilled,
-  shipment,
+  shipments,
 }: {
   orderId: number;
   /** unidades del pedido (para pedir medidas del paquete si son >2) */
@@ -532,15 +557,17 @@ export function PacklinkCell({
   /** petición de DNI (aduana/internacional) pendiente de respuesta */
   awaitingId: boolean;
   canCreate: boolean;
+  /** admite otra etiqueta aunque el pedido ya esté enviado */
+  canAdd: boolean;
   orderFulfilled: boolean;
-  shipment: PacklinkCellShipment | null;
+  /** todas las etiquetas del pedido, la vigente primero */
+  shipments: PacklinkCellShipment[];
 }) {
   const [serviceOpen, setServiceOpen] = useState(false);
-  const [payOpen, setPayOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   // Sin envío
-  if (!shipment) {
+  if (shipments.length === 0) {
     if (!canCreate)
       return awaitingId ? (
         <AwaitingIdBadge />
@@ -597,6 +624,76 @@ export function PacklinkCell({
     );
   }
 
+  // Con un borrador sin pagar no se añade otro: se cambia su servicio
+  const hasDraft = shipments.some((item) => item.phase === "borrador");
+
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      {awaitingId ? (
+        <div>
+          <AwaitingIdBadge />
+        </div>
+      ) : null}
+      {shipments.map((shipment, index) => (
+        <div
+          key={shipment.reference}
+          className={index > 0 ? "border-t pt-2" : undefined}
+        >
+          <ShipmentItem
+            orderId={orderId}
+            units={units}
+            orderFulfilled={orderFulfilled}
+            hasOther={shipments.some(
+              (item) =>
+                item.reference !== shipment.reference &&
+                item.phase !== "borrador",
+            )}
+            shipment={shipment}
+          />
+        </div>
+      ))}
+      {canAdd && !hasDraft ? (
+        <>
+          <button
+            type="button"
+            onClick={() => setServiceOpen(true)}
+            className={cn(linkClass, "w-fit")}
+          >
+            <PlusIcon aria-hidden className="size-3" />
+            Otra etiqueta
+          </button>
+          <ServiceDialog
+            orderId={orderId}
+            additional
+            units={units}
+            open={serviceOpen}
+            onOpenChange={setServiceOpen}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+// Una etiqueta (o borrador) del pedido con sus acciones
+function ShipmentItem({
+  orderId,
+  units,
+  orderFulfilled,
+  hasOther,
+  shipment,
+}: {
+  orderId: number;
+  units: number;
+  orderFulfilled: boolean;
+  /** el pedido tiene otra etiqueta ya comprada */
+  hasOther: boolean;
+  shipment: PacklinkCellShipment;
+}) {
+  const [serviceOpen, setServiceOpen] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+
   const meta = PACKLINK_PHASE[shipment.phase] ?? {
     label: shipment.phase,
     badge: "secondary" as const,
@@ -605,12 +702,12 @@ export function PacklinkCell({
   const price = shipment.priceBase;
 
   function openLabel() {
-    if (shipment!.labelUrl) {
-      window.open(shipment!.labelUrl, "_blank", "noopener,noreferrer");
+    if (shipment.labelUrl) {
+      window.open(shipment.labelUrl, "_blank", "noopener,noreferrer");
       return;
     }
     startTransition(async () => {
-      const result = await getLabelAction(shipment!.reference);
+      const result = await getLabelAction(shipment.reference);
       if (result.url) window.open(result.url, "_blank", "noopener,noreferrer");
       else toast.error(result.error ?? "Etiqueta no disponible");
     });
@@ -618,7 +715,7 @@ export function PacklinkCell({
 
   function removeDraft() {
     startTransition(async () => {
-      const result = await deletePacklinkDraftAction(shipment!.reference);
+      const result = await deletePacklinkDraftAction(shipment.reference);
       if (result.error) toast.error(result.error);
       else toast.success("Borrador eliminado");
     });
@@ -629,7 +726,6 @@ export function PacklinkCell({
       <div className="flex flex-wrap items-center gap-1">
         <Badge variant={meta.badge}>{meta.label}</Badge>
         <ProviderBadge provider={shipment.provider} />
-        {awaitingId ? <AwaitingIdBadge /> : null}
         {shipment.homeToHome === false ? (
           <span
             title="Este servicio NO es domicilio-domicilio"
@@ -638,7 +734,7 @@ export function PacklinkCell({
             <AlertTriangleIcon aria-hidden className="size-3.5" />
           </span>
         ) : null}
-        {isDraft && orderFulfilled ? (
+        {isDraft && orderFulfilled && !hasOther ? (
           <Badge variant="destructive">Pedido ya enviado</Badge>
         ) : null}
       </div>
@@ -722,6 +818,7 @@ export function PacklinkCell({
       <PayDialog
         orderId={orderId}
         shipment={shipment}
+        replacesTracking={orderFulfilled && hasOther}
         open={payOpen}
         onOpenChange={setPayOpen}
       />

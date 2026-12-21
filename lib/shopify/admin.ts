@@ -343,3 +343,67 @@ export async function createOrderFulfillment(
   checkUserErrors(result.fulfillmentCreate);
   return Boolean(result.fulfillmentCreate.fulfillment);
 }
+
+// Etiqueta nueva para un pedido ya enviado (p. ej. falló la recogida): cambia
+// el tracking del último fulfillment y Shopify avisa al cliente. Devuelve
+// false si no hay fulfillment que actualizar o ya tenía ese tracking.
+export async function replaceOrderTracking(
+  orderId: number,
+  tracking: { number: string; company: string | null; url: string | null },
+): Promise<boolean> {
+  const data = await adminFetch<{
+    order: {
+      fulfillments: {
+        id: string;
+        status: string;
+        createdAt: string;
+        trackingInfo: { number: string | null }[];
+      }[];
+    } | null;
+  }>(
+    `query($id: ID!) {
+      order(id: $id) {
+        fulfillments(first: 20) {
+          id status createdAt
+          trackingInfo { number }
+        }
+      }
+    }`,
+    { id: `gid://shopify/Order/${orderId}` },
+  );
+  const latest = (data.order?.fulfillments ?? [])
+    .filter((node) => node.status === "SUCCESS")
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  if (!latest) return false;
+  if (latest.trackingInfo.some((info) => info.number === tracking.number)) {
+    return false;
+  }
+
+  const result = await adminFetch<{
+    fulfillmentTrackingInfoUpdate: {
+      fulfillment: { id: string } | null;
+      userErrors: { field: string[] | null; message: string }[];
+    };
+  }>(
+    `mutation($id: ID!, $tracking: FulfillmentTrackingInput!) {
+      fulfillmentTrackingInfoUpdate(
+        fulfillmentId: $id
+        trackingInfoInput: $tracking
+        notifyCustomer: true
+      ) {
+        fulfillment { id }
+        userErrors { field message }
+      }
+    }`,
+    {
+      id: latest.id,
+      tracking: {
+        number: tracking.number,
+        company: tracking.company,
+        url: tracking.url,
+      },
+    },
+  );
+  checkUserErrors(result.fulfillmentTrackingInfoUpdate);
+  return Boolean(result.fulfillmentTrackingInfoUpdate.fulfillment);
+}

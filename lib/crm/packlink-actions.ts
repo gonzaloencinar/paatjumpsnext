@@ -19,6 +19,7 @@ import {
   listPacklinkQuotes,
   madridToday,
   PACKLINK_DRAFT_STATES,
+  packlinkPhase,
   PacklinkApiError,
   PARCEL_HEIGHT_CM,
   PARCEL_LENGTH_CM,
@@ -388,18 +389,26 @@ export async function createPacklinkDraftAction(
   quoteKey?: string,
   dims?: ParcelDims,
   dni?: string,
+  additional = false,
 ): Promise<DraftActionResult> {
   await requireAdmin();
 
-  // No duplicar: solo bloquea si hay un envío vivo (los cancelados no cuentan)
+  // No duplicar: los cancelados no cuentan. `additional` = otra etiqueta a
+  // propósito (p. ej. falló la recogida), pero nunca con un borrador sin pagar
   const existingRows = await convexQuery(api.shipments.shipmentsByOrder, {
     orderId,
   });
-  const alive = existingRows.find(
+  const alive = existingRows.filter(
     (row) => !["CANCELED", "CANCELLED"].includes(row.state ?? ""),
   );
-  if (alive) {
-    return { error: `El pedido ya tiene el envío ${alive.reference}.` };
+  const draft = alive.find((row) => packlinkPhase(row.state) === "borrador");
+  if (draft) {
+    return {
+      error: `El pedido ya tiene el borrador ${draft.reference}: págalo, cámbialo de servicio o elimínalo.`,
+    };
+  }
+  if (alive[0] && !additional) {
+    return { error: `El pedido ya tiene el envío ${alive[0].reference}.` };
   }
 
   const basics = await orderBasics(orderId, sanitizeDims(dims));
@@ -542,6 +551,8 @@ async function adoptPreparedShipment(params: {
   orderId: number;
   customReference: string;
   previousReference: string;
+  /** envíos del pedido ya registrados en el CRM: nunca se adoptan */
+  knownReferences: Set<string>;
   row: DraftRow;
 }): Promise<string | null> {
   try {
@@ -549,6 +560,7 @@ async function adoptPreparedShipment(params: {
       .filter(
         (shipment) =>
           shipment.reference !== params.previousReference &&
+          !params.knownReferences.has(shipment.reference) &&
           PACKLINK_DRAFT_STATES.has(shipment.state ?? ""),
       )
       .sort((a, b) => (a.reference < b.reference ? 1 : -1));
@@ -764,6 +776,12 @@ export async function payPacklinkDraftAction(
     collection,
   };
 
+  const knownReferences = new Set(
+    (await convexQuery(api.shipments.shipmentsByOrder, { orderId })).map(
+      (shipment) => shipment.reference,
+    ),
+  );
+
   let purchased;
   try {
     purchased = await purchasePacklinkShipment(input, basics.name);
@@ -776,6 +794,7 @@ export async function payPacklinkDraftAction(
       orderId,
       customReference: basics.name,
       previousReference: reference,
+      knownReferences,
       row,
     });
     revalidatePath(ORDERS_PATH);

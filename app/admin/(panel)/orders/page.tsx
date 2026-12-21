@@ -75,7 +75,8 @@ const ESTADO_TABS = [
   { value: "enviados", label: "Enviados" },
 ] as const;
 
-// El pedido admite borrador Packlink: cobrado, sin cancelar y sin enviar
+// El pedido admite borrador Packlink: cobrado y sin cancelar (el
+// primero, además, solo si aún no está enviado)
 const SHIPPABLE_FINANCIAL = new Set([
   "paid",
   "partially_paid",
@@ -303,13 +304,14 @@ export default async function OrdersPage({
                     const netTotal =
                       (order.total_price ?? 0) - (order.total_refunded ?? 0);
                     const summary = itemsSummary(order.line_items);
-                    const shipment = shipments.get(order.id) ?? null;
+                    const orderShipments = shipments.get(order.id) ?? [];
+                    // El vigente manda en las columnas Recogida y Entrega
+                    const shipment = orderShipments[0] ?? null;
                     const urgent = isUrgentShipping(order.shipping_line_title);
                     const fulfilled = order.fulfillment_status === "fulfilled";
-                    const canCreate =
+                    const canShip =
                       !order.cancelled_at &&
                       !order.test &&
-                      !fulfilled &&
                       SHIPPABLE_FINANCIAL.has(order.financial_status ?? "");
                     return (
                       <TableRow
@@ -385,37 +387,34 @@ export default async function OrdersPage({
                             orderId={order.id}
                             units={orderUnits(order.line_items)}
                             awaitingId={awaitingId.has(order.id)}
-                            canCreate={canCreate}
+                            canCreate={canShip && !fulfilled}
                             orderFulfilled={fulfilled}
-                            shipment={
-                              shipment
-                                ? {
-                                    reference: shipment.reference,
-                                    provider: shipment.provider,
-                                    phase: shipment.phase,
-                                    panelUrl:
-                                      shipment.provider === "genei"
-                                        ? geneiPanelUrl(shipment.reference)
-                                        : packlinkPanelUrl(
-                                            shipment.reference,
-                                            shipment.phase,
-                                          ),
-                                    carrier: shipment.carrier,
-                                    service: shipment.service,
-                                    priceBase:
-                                      shipment.cost && shipment.cost > 0
-                                        ? shipment.cost
-                                        : shipment.price_base,
-                                    priceTotal: shipment.price_total,
-                                    homeToHome: shipment.home_to_home,
-                                    collectionDate: shipment.collection_date,
-                                    collectionTime: shipment.collection_time,
-                                    tracking: shipment.tracking,
-                                    trackingUrl: shipment.tracking_url,
-                                    labelUrl: shipment.label_url,
-                                  }
-                                : null
-                            }
+                            canAdd={canShip}
+                            shipments={orderShipments.map((item) => ({
+                              reference: item.reference,
+                              provider: item.provider,
+                              phase: item.phase,
+                              panelUrl:
+                                item.provider === "genei"
+                                  ? geneiPanelUrl(item.reference)
+                                  : packlinkPanelUrl(
+                                      item.reference,
+                                      item.phase,
+                                    ),
+                              carrier: item.carrier,
+                              service: item.service,
+                              priceBase:
+                                item.cost && item.cost > 0
+                                  ? item.cost
+                                  : item.price_base,
+                              priceTotal: item.price_total,
+                              homeToHome: item.home_to_home,
+                              collectionDate: item.collection_date,
+                              collectionTime: item.collection_time,
+                              tracking: item.tracking,
+                              trackingUrl: item.tracking_url,
+                              labelUrl: item.label_url,
+                            }))}
                           />
                         </TableCell>
                         <TableCell>
