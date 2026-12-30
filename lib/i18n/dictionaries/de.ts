@@ -114,6 +114,18 @@ export const de: Dictionary = {
     selectImage: "Produktbild auswählen",
     soldOutSuffix: "(Ausverkauft)",
   },
+  authority: {
+    heading: "Hinter jedem Seil steht Paat.",
+    intro: "Videos von ihrem Instagram. Tippe eins an, um es ganz zu sehen.",
+    tiktok: "Follower auf TikTok",
+    instagram: "Follower auf Instagram",
+    years: "Jahre Seilspringen",
+    students:
+      "Schülerinnen haben mit ihrer Methode und ihren Seilen springen gelernt",
+    watch: "Paats Video auf Instagram ansehen",
+    pause: "Videos pausieren",
+    play: "Videos abspielen",
+  },
   search: {
     metaTitle: "Springseil kaufen: Finde deins",
     metaDescription:

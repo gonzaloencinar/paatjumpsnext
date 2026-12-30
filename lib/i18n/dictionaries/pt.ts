@@ -113,6 +113,17 @@ export const pt: Dictionary = {
     selectImage: "Selecionar imagem do produto",
     soldOutSuffix: "(Esgotado)",
   },
+  authority: {
+    heading: "Por trás de cada corda está a Paat.",
+    intro: "Vídeos do Instagram dela. Toca num para o veres completo.",
+    tiktok: "seguidores no TikTok",
+    instagram: "seguidores no Instagram",
+    years: "anos a saltar à corda",
+    students: "alunas aprenderam a saltar com o seu método e as suas cordas",
+    watch: "Ver o vídeo da Paat no Instagram",
+    pause: "Pausar vídeos",
+    play: "Reproduzir vídeos",
+  },
   search: {
     metaTitle: "Comprar cordas de saltar: escolhe a tua",
     metaDescription:

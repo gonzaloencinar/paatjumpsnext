@@ -113,6 +113,18 @@ export const nl: Dictionary = {
     selectImage: "Productafbeelding kiezen",
     soldOutSuffix: "(Uitverkocht)",
   },
+  authority: {
+    heading: "Achter elk touw staat Paat.",
+    intro:
+      "Video's van haar Instagram. Tik er een aan om hem helemaal te bekijken.",
+    tiktok: "volgers op TikTok",
+    instagram: "volgers op Instagram",
+    years: "jaar touwtjespringen",
+    students: "leerlingen leerden springen met haar methode en haar touwen",
+    watch: "Bekijk de video van Paat op Instagram",
+    pause: "Video's pauzeren",
+    play: "Video's afspelen",
+  },
   search: {
     metaTitle: "Springtouw kopen: kies het jouwe",
     metaDescription:

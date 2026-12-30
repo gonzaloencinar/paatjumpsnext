@@ -114,6 +114,18 @@ export const fr: Dictionary = {
     selectImage: "Sélectionner l'image du produit",
     soldOutSuffix: "(Épuisé)",
   },
+  authority: {
+    heading: "Derrière chaque corde, il y a Paat.",
+    intro:
+      "Des vidéos de son Instagram. Touchez-en une pour la voir en entier.",
+    tiktok: "abonnés sur TikTok",
+    instagram: "abonnés sur Instagram",
+    years: "ans de corde à sauter",
+    students: "élèves ont appris à sauter avec sa méthode et ses cordes",
+    watch: "Voir la vidéo de Paat sur Instagram",
+    pause: "Mettre les vidéos en pause",
+    play: "Lire les vidéos",
+  },
   search: {
     metaTitle: "Cordes à sauter : trouvez la vôtre",
     metaDescription:

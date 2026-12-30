@@ -113,6 +113,17 @@ export const es = {
     selectImage: "Seleccionar imagen del producto",
     soldOutSuffix: "(Agotado)",
   },
+  authority: {
+    heading: "Detrás de cada comba está Paat.",
+    intro: "Vídeos de su Instagram. Toca uno para verlo entero.",
+    tiktok: "seguidores en TikTok",
+    instagram: "seguidores en Instagram",
+    years: "años saltando a la comba",
+    students: "alumnas han aprendido a saltar con su método y sus combas",
+    watch: "Ver el vídeo de Paat en Instagram",
+    pause: "Pausar vídeos",
+    play: "Reproducir vídeos",
+  },
   search: {
     metaTitle: "Comprar combas - Elige la tuya",
     metaDescription:

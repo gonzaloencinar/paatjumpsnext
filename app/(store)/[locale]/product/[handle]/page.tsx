@@ -1,6 +1,7 @@
 import { QuickAddButton } from "components/cart/quick-add-button";
 import { GridTileImage } from "components/grid/tile";
 import Footer from "components/layout/footer";
+import { Authority } from "components/product/authority";
 import { Gallery } from "components/product/gallery";
 import { ProductDescription } from "components/product/product-description";
 import { HIDDEN_PRODUCT_TAG } from "lib/constants";
@@ -179,6 +180,7 @@ export default async function ProductPage(props: {
             </div>
           </div>
         </div>
+        <Authority locale={locale} />
         <RelatedProducts id={product.id} locale={locale} />
       </div>
       <Footer locale={locale} />

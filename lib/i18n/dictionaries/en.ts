@@ -112,6 +112,17 @@ export const en: Dictionary = {
     selectImage: "Select product image",
     soldOutSuffix: "(Sold out)",
   },
+  authority: {
+    heading: "Paat is behind every rope.",
+    intro: "Videos from her Instagram. Tap one to watch it in full.",
+    tiktok: "followers on TikTok",
+    instagram: "followers on Instagram",
+    years: "years jumping rope",
+    students: "students have learned to jump with her method and her ropes",
+    watch: "Watch Paat's video on Instagram",
+    pause: "Pause videos",
+    play: "Play videos",
+  },
   search: {
     metaTitle: "Shop Jump Ropes - Find Yours",
     metaDescription:

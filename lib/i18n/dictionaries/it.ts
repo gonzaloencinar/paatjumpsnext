@@ -114,6 +114,18 @@ export const it: Dictionary = {
     selectImage: "Seleziona l'immagine del prodotto",
     soldOutSuffix: "(Esaurito)",
   },
+  authority: {
+    heading: "Dietro ogni corda c'è Paat.",
+    intro: "Video dal suo Instagram. Toccane uno per vederlo intero.",
+    tiktok: "follower su TikTok",
+    instagram: "follower su Instagram",
+    years: "anni di salto con la corda",
+    students:
+      "allieve hanno imparato a saltare con il suo metodo e le sue corde",
+    watch: "Guarda il video di Paat su Instagram",
+    pause: "Metti in pausa i video",
+    play: "Riproduci i video",
+  },
   search: {
     metaTitle: "Corde per saltare: scegli la tua",
     metaDescription:
