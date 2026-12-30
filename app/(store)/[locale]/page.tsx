@@ -43,7 +43,7 @@ export default async function HomePage(props: {
     <>
       <Hero locale={locale} />
       <div className="mx-auto max-w-(--breakpoint-2xl) px-1.5 md:px-2.5 lg:px-6">
-        <Authority locale={locale} stats={false} />
+        <Authority locale={locale} followersOnly />
       </div>
       <Carousel locale={locale} />
       <Footer locale={locale} />
