@@ -109,7 +109,11 @@ export default function CartModal() {
   return (
     <>
       <button
-        aria-label={t.cart.open}
+        aria-label={
+          cart?.totalQuantity
+            ? `${t.cart.open} (${cart.totalQuantity})`
+            : t.cart.open
+        }
         onClick={openCart}
         className="rounded-full"
       >
