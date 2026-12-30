@@ -1,26 +1,43 @@
 "use client";
 
-import { GlobeAltIcon } from "@heroicons/react/24/outline";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useDictionary, useLocale } from "components/i18n/locale-context";
-import { LOCALE_COOKIE, locales, type Locale } from "lib/i18n/config";
+import {
+  LOCALE_COOKIE,
+  localeName,
+  locales,
+  type Locale,
+} from "lib/i18n/config";
 import { translatePath } from "lib/i18n/routes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-const LOCALE_CODE: Record<Locale, string> = { es: "ES", en: "EN" };
+import { useEffect, useRef } from "react";
 
 // 180 days, matching the cookie the proxy sets on first visit.
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 180;
 
+function Flag({ locale }: { locale: Locale }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/flags/${locale}.svg`}
+      alt=""
+      width={21}
+      height={14}
+      className="h-3.5 w-[21px] shrink-0 rounded-[2px] ring-1 ring-white/15"
+    />
+  );
+}
+
 /**
- * ES/EN language toggle. Persists the choice in the `pj_locale` cookie *before*
+ * One link per language (flag + name in its own language) to this same page.
+ * They are real links, always in the HTML, so crawlers can walk from any page to
+ * its translations. Clicking persists the choice in the locale cookie *before*
  * navigating: the proxy resolves the visitor's locale from that cookie ahead of
- * the URL, so without it a soft nav to the other locale gets redirected right
- * back (see proxy.ts). `translatePath` keeps the visitor on the same page in the
- * target language instead of dumping them on the home page.
+ * the URL, so without it going back to Spanish would bounce (see proxy.ts).
  */
-export default function LanguageSwitcher({
+export function LanguageLinks({
   onSelect,
   className,
 }: {
@@ -29,51 +46,81 @@ export default function LanguageSwitcher({
 }) {
   const locale = useLocale();
   const pathname = usePathname();
-  const t = useDictionary();
 
-  const persist = (target: Locale) => {
+  const select = (target: Locale) => {
     document.cookie = `${LOCALE_COOKIE}=${target};path=/;max-age=${COOKIE_MAX_AGE};samesite=lax`;
     onSelect?.();
   };
 
   return (
-    <div
-      className={clsx(
-        "inline-flex items-center h-[38px] gap-0.5 rounded-full bg-black/25 py-1 pl-2.5 pr-1",
-        className,
-      )}
-      role="group"
-      aria-label={t.nav.language}
-    >
-      <GlobeAltIcon className="mr-0.5 h-4 w-4 text-white/50" aria-hidden />
-      {locales.map((loc) => {
-        const code = LOCALE_CODE[loc];
-        const name = loc === "es" ? t.nav.spanish : t.nav.english;
-        if (loc === locale) {
-          return (
-            <span
-              key={loc}
-              aria-current="true"
-              className="rounded-full bg-white/15 px-2.5 py-1.5 text-xs font-semibold text-white"
-            >
-              {code}
-            </span>
-          );
-        }
-        return (
+    <ul className={className}>
+      {locales.map((loc) => (
+        <li key={loc}>
           <Link
-            key={loc}
             href={translatePath(locale, loc, pathname)}
             prefetch={false}
             hrefLang={loc}
-            aria-label={name}
-            onClick={() => persist(loc)}
-            className="rounded-full px-2.5 py-1.5 text-xs font-medium text-white/60 transition-colors hover:text-orange-400"
+            lang={loc}
+            aria-current={loc === locale ? "true" : undefined}
+            onClick={() => select(loc)}
+            className={clsx(
+              "flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-sm text-white transition-colors hover:bg-cell hover:text-orange-400",
+              loc === locale ? "bg-cell font-semibold" : "font-medium",
+            )}
           >
-            {code}
+            <Flag locale={loc} />
+            {localeName(loc)}
           </Link>
-        );
-      })}
-    </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Navbar dropdown: current flag + chevron, opens the list of languages. */
+export default function LanguageSwitcher() {
+  const locale = useLocale();
+  const t = useDictionary();
+  const ref = useRef<HTMLDetailsElement>(null);
+
+  // <details> opens and closes by itself (even without JS); this only adds
+  // closing on outside click, on focus leaving and on Escape.
+  useEffect(() => {
+    const closeOutside = (event: Event) => {
+      const el = ref.current;
+      if (el?.open && !el.contains(event.target as Node)) el.open = false;
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      const el = ref.current;
+      if (event.key !== "Escape" || !el?.open) return;
+      el.open = false;
+      el.querySelector("summary")?.focus();
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
+
+  return (
+    <details ref={ref} className="group/lang relative">
+      <summary
+        aria-label={`${t.nav.language}: ${localeName(locale)}`}
+        className="flex h-[38px] cursor-pointer list-none items-center gap-1.5 rounded-full px-3 text-white transition-colors group-open/lang:bg-white/10 hover:bg-white/10 [&::-webkit-details-marker]:hidden"
+      >
+        <Flag locale={locale} />
+        <ChevronDownIcon className="h-3 w-3 stroke-2 transition-transform duration-200 group-open/lang:rotate-180" />
+      </summary>
+      <LanguageLinks
+        onSelect={() => {
+          if (ref.current) ref.current.open = false;
+        }}
+        className="absolute top-full right-0 z-50 mt-5 grid min-w-44 gap-0.5 rounded-[20px] bg-panel p-2 shadow-2xl ring-6 shadow-black/60 ring-[#292524]"
+      />
+    </details>
   );
 }

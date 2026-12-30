@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import { useDictionary, useLocale } from "components/i18n/locale-context";
-import { fill } from "lib/i18n/dictionaries";
+import { fill } from "lib/i18n/fill";
 import { formatEuros } from "lib/i18n/money";
 import {
   cartRopeCounts,

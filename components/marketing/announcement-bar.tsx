@@ -5,7 +5,7 @@ import { XIcon } from "lucide-react";
 import { useCart } from "components/cart/cart-context";
 import { useDictionary } from "components/i18n/locale-context";
 import { FreeShippingBar } from "components/marketing/free-shipping-bar";
-import { fill } from "lib/i18n/dictionaries";
+import { fill } from "lib/i18n/fill";
 
 // Barra sticky de captación del lanzamiento (plan §7.1).
 // Estética de marca: naranja-600 pleno con texto blanco, sin grises.

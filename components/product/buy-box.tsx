@@ -9,7 +9,7 @@ import {
 import { useCart } from "components/cart/cart-context";
 import { StickyAddToCart } from "components/cart/sticky-add-to-cart";
 import { useDictionary } from "components/i18n/locale-context";
-import { fill } from "lib/i18n/dictionaries";
+import { fill } from "lib/i18n/fill";
 import type { Product } from "lib/shopify/types";
 import { useActionState } from "react";
 import { PackOptions } from "./pack-options";

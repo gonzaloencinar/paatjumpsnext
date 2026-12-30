@@ -8,7 +8,7 @@ import LoadingDots from "components/loading-dots";
 import Price from "components/price";
 import { DEFAULT_OPTION } from "lib/constants";
 import { localeTag } from "lib/i18n/config";
-import { fill } from "lib/i18n/dictionaries";
+import { fill } from "lib/i18n/fill";
 import { productPath } from "lib/i18n/routes";
 import { cartRopeCounts } from "lib/packs";
 import { ES_MAINLAND_THRESHOLD } from "lib/shipping";

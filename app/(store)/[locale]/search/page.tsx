@@ -4,7 +4,7 @@ import { getRefineCategories } from "components/layout/search/refine/categories"
 import { RefineBar } from "components/layout/search/refine/refine-bar";
 import { defaultSort, sorting } from "lib/constants";
 import { isLocale } from "lib/i18n/config";
-import { browsePath } from "lib/i18n/routes";
+import { browsePath, languageAlternates } from "lib/i18n/routes";
 import { getDictionary } from "lib/i18n/dictionaries";
 import { searchParamsToProductFilters } from "lib/search/filtering";
 import { getSearchWithFilters } from "lib/shopify";
@@ -23,11 +23,7 @@ export async function generateMetadata(props: {
     description: t.search.metaDescription,
     alternates: {
       canonical: browsePath(locale),
-      languages: {
-        es: browsePath("es"),
-        en: browsePath("en"),
-        "x-default": browsePath("es"),
-      },
+      languages: languageAlternates(browsePath),
     },
   };
 }

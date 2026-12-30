@@ -1,0 +1,267 @@
+import type { Dictionary } from "./es";
+
+export const nl: Dictionary = {
+  home: {
+    metaTitle: "Professionele springtouwen",
+    metaDescription:
+      "Professionele springtouwen, met de hand gemaakt in Spanje: beaded en PVC, met een dik koord van 4 mm voor meer controle. Kies het jouwe. Snelle verzending.",
+  },
+  hero: {
+    titleLine1: "Niet elk springtouw",
+    titleLine2: "is hetzelfde.",
+    paragraph:
+      "Paat Jumps is ontstaan uit meer dan zes jaar passie voor touwtjespringen. Leren, beter worden en duizenden mensen helpen deze sport te ontdekken. Elk touw wordt met de hand gemonteerd en is tot in het kleinste detail verzorgd.",
+    cta: "Kies het jouwe",
+    paatAlt: "Paat Jumps, oprichter en rope skipping-atleet",
+    stats: [
+      { value: "+10k", label: "springers" },
+      { value: "100%", label: "wedstrijd" },
+      { value: "4.9★", label: "beoordeling" },
+    ],
+    marquee: [
+      "Ergonomische handvatten",
+      "Handgemaakt in Spanje",
+      "Snelle verzending binnen de EU",
+      "Gebruikt door professionele springers",
+    ],
+  },
+  carousel: {
+    headingPrefix: "Kies jouw",
+    headingHighlight: "springtouw.",
+    viewAll: "Bekijk alles",
+  },
+  nav: {
+    openMenu: "Menu openen",
+    closeMenu: "Menu sluiten",
+    categories: "Categorieën",
+    viewRopes: "Springtouwen",
+    ourRopes: "Onze springtouwen",
+    fullCatalog: "Hele assortiment",
+    notSureWhich: "Weet je niet welke je moet kiezen?",
+    exploreAll: "Ontdek alle springtouwen van Paat Jumps op één plek.",
+    viewAllRopes: "Bekijk alle touwen",
+    searchPlaceholder: "Zoek producten...",
+    language: "Taal",
+  },
+  footer: {
+    all: "Alle",
+    pvc: "PVC",
+    beaded: "Beaded",
+    rightsReserved: "Alle rechten voorbehouden.",
+  },
+  cart: {
+    open: "Winkelwagen openen",
+    short: "Winkelwagen",
+    close: "Winkelwagen sluiten",
+    title: "Mijn winkelwagen",
+    empty: "Je winkelwagen is leeg.",
+    shipping: "Verzending",
+    free: "Gratis",
+    calculatedAtCheckout: "Berekend bij het afrekenen",
+    estimatedShippingNote:
+      "*Geschatte verzendkosten voor jouw locatie; bevestigd bij het afrekenen",
+    discountApplied: "Code toegepast",
+    total: "Totaal",
+    checkout: "Afrekenen",
+    addToCart: "In winkelwagen",
+    soldOut: "Uitverkocht",
+    selectOption: "Kies een optie",
+    buy: "Kopen",
+    viewOptionsOf: "Bekijk opties voor",
+    addToCartNamed: "{title} in winkelwagen leggen",
+    soldOutNamed: "{title} uitverkocht",
+    remove: "Uit winkelwagen verwijderen",
+    increaseQty: "Aantal verhogen",
+    decreaseQty: "Aantal verlagen",
+    freeShippingUnlockedPrefix: "🎉 Top! Je krijgt",
+    freeShippingUnlockedHighlight: "gratis verzending",
+    remainingPrefix: "Nog",
+    remainingMiddle: "tot",
+    remainingHighlight: "gratis verzending",
+    addMoreItems: "Meer artikelen toevoegen",
+  },
+  packs: {
+    heading: "Meer touwen, minder betalen",
+    single: "1 springtouw",
+    pack: { segmentada: "{n} beaded", pvc: "{n} PVC" },
+    mix: "1 beaded + 1 PVC",
+    perRope: "{price} per touw",
+    youSave: "Je bespaart {amount} (−{pct}%)",
+    freeShipping: "Gratis verzending",
+    yourPack: "Jouw pack",
+    ropeNumber: "Touw {n}",
+    changeColor: "Wijzigen",
+    closeColors: "Sluiten",
+    colorOf: "Kies de kleur van touw {n}",
+    slot: { segmentada: "Beaded", pvc: "PVC" },
+    chooseColor: "Kies {title}",
+    addPack: "Pack in winkelwagen",
+    packPrice: "Pack van {n} springtouwen",
+    cartTitle: "Nog een springtouw voor {price}",
+    cartTitleShipping: "Nog een springtouw voor {price} en gratis verzending",
+    cartNet:
+      "Met de verzendkosten die je bespaart, betaal je maar {amount} meer dan nu.",
+    cartInstead: "In plaats van {price} (−{pct}%). Tik op een kleur.",
+    families: { segmentada: "Beaded", pvc: "PVC" },
+    cartSaving: "Packvoordeel (−{pct}%)",
+    error: "Toevoegen aan de winkelwagen is niet gelukt. Probeer het opnieuw.",
+  },
+  product: {
+    related: "Gerelateerde producten",
+    previousImage: "Vorige productafbeelding",
+    nextImage: "Volgende productafbeelding",
+    selectImage: "Productafbeelding kiezen",
+    soldOutSuffix: "(Uitverkocht)",
+  },
+  search: {
+    metaTitle: "Springtouw kopen: kies het jouwe",
+    metaDescription:
+      "Koop je Paat Jumps springtouw: beaded ropes en snelle PVC springtouwen, met de hand gemaakt in Spanje. Filter op type, kleur en prijs en vind jouw touw.",
+    h1: "Alle springtouwen",
+    intro:
+      "Beaded ropes en snelle PVC springtouwen, met de hand gemonteerd in Spanje.",
+    noResultsFor: "Geen springtouwen gevonden voor",
+    showingPrefix: "",
+    resultOne: "resultaat",
+    resultOther: "resultaten",
+    forWord: "voor",
+    noMatchFilters: "Geen springtouwen gevonden met deze filters.",
+    all: "Alle",
+    type: "Type",
+    sort: "Sorteren",
+    filters: "Filters",
+    clear: "Wissen",
+    clearAll: "Alles wissen",
+    view: "Bekijk",
+    ropeOne: "springtouw",
+    ropeOther: "springtouwen",
+    price: "Prijs",
+    allRopesCost: "Alle springtouwen kosten",
+    sortLabels: {
+      relevance: "Relevantie",
+      "trending-desc": "Bestsellers",
+      "latest-desc": "Nieuw",
+      "price-asc": "Prijs: laag naar hoog",
+      "price-desc": "Prijs: hoog naar laag",
+    },
+  },
+  page: {
+    lastUpdatedPrefix: "Dit document is voor het laatst bijgewerkt op",
+  },
+  blog: {
+    title: "De springtouwblog",
+    metaTitle: "Blog: touwtjespringen, techniek en tricks",
+    metaDescription:
+      "Gidsen om te leren touwtjespringen, je techniek te verbeteren en het juiste springtouw te kiezen. In het Spaans geschreven door Patri van Paat Jumps.",
+    empty: "Binnenkort vind je hier artikelen.",
+    publishedPrefix: "Gepubliceerd op",
+    updatedPrefix: "Bijgewerkt op",
+    backToBlog: "Terug naar de blog",
+  },
+  collection: {
+    fallbackDescription:
+      "Collectie {title} van Paat Jumps: springtouwen met de hand gemaakt in Spanje.",
+    breadcrumbHome: "Home",
+    breadcrumbCatalog: "Springtouwen",
+    faqHeading: "Veelgestelde vragen",
+  },
+  collectionFaqs: {
+    "combas-segmentadas": [
+      {
+        q: "Wat is een beaded rope (kralen springtouw)?",
+        a: "Een springtouw met PVC-kralen (segmenten) die op een nylon koord zijn geregen. De kralen geven gewicht en geluid: je hoort een „tik” elke keer dat het touw de grond raakt, en dat ritme vertelt je precies wanneer je moet springen. Daarom leer je er het snelst mee en is het favoriet voor freestyle.",
+      },
+      {
+        q: "Is dit het beste springtouw om te leren springen?",
+        a: "Ja. Het verdeelde gewicht houdt de boog in vorm, ook als je draaibeweging niet perfect is, en het geluid werkt als een natuurlijke metronoom. Binnen een paar dagen spring je constant, en met hetzelfde touw ga je daarna door naar tricks en freestyle.",
+      },
+      {
+        q: "Wat maakt de beaded springtouwen van Paat Jumps anders?",
+        a: "Het koord: 4 mm dik in plaats van de gebruikelijke 2,5 mm bij andere merken. Meer controle, meer stabiliteit bij elke omwenteling en een veel langere levensduur. Elk touw wordt met de hand gemonteerd in Spanje en het logo is in de handvatten gegraveerd.",
+      },
+      {
+        q: "Hoe pas ik de lengte van het springtouw aan?",
+        a: "In één minuut met een schaar: knip het overtollige koord af en klaar. Als richtlijn: ga met één voet op het midden van het touw staan; de handvatten moeten tot je oksel komen. Begin je net, laat het dan iets langer.",
+      },
+      {
+        q: "Hoe lang duurt de verzending?",
+        a: "We maken je bestelling binnen 24 uur klaar. De levering in Nederland, België en de rest van Europa duurt enkele dagen.",
+      },
+    ],
+    "combas-pvc": [
+      {
+        q: "Waarvoor gebruik je een PVC springtouw?",
+        a: "Voor snelheid en vloeiende bewegingen. Het PVC-koord is licht en draait heel snel: ideaal voor snelle sprongen, double unders en snelle freestylecombinaties. Het is het klassieke trainingstouw.",
+      },
+      {
+        q: "PVC of beaded springtouw: welke kies ik?",
+        a: "Begin je net of wil je tricks leren met maximale controle, kies dan beaded: het gewicht en het geluid geven het ritme aan. Zoek je lichtheid en pure snelheid, kies dan PVC. Veel springers gebruiken uiteindelijk allebei, afhankelijk van de training.",
+      },
+      {
+        q: "Kan ik de lengte aanpassen?",
+        a: "Ja, in één minuut met een schaar: knip het overtollige koord af op jouw lengte. Ga met één voet op het midden van het touw staan; de handvatten moeten tot je oksel komen.",
+      },
+      {
+        q: "Kan ik er buiten mee trainen?",
+        a: "Ja, PVC kan goed tegen buitengebruik. Houd er rekening mee dat zeer ruwe ondergronden, zoals grof asfalt, elk touw sneller laten slijten: wissel als het kan af met een gladde vloer.",
+      },
+      {
+        q: "Hoe lang duurt de verzending?",
+        a: "We maken je bestelling binnen 24 uur klaar. De levering in Nederland, België en de rest van Europa duurt enkele dagen.",
+      },
+    ],
+  },
+  notFound: {
+    title: "Pagina niet gevonden",
+    message: "De pagina die je zoekt bestaat niet of is verplaatst.",
+    cta: "Terug naar de winkel",
+  },
+  error: {
+    title: "Oeps!",
+    message:
+      "Er is een probleem met onze winkel. Het kan tijdelijk zijn, probeer het opnieuw.",
+    retry: "Opnieuw proberen",
+  },
+  welcomeToast: {
+    title: "🛍️ Welkom bij Paat Jumps!",
+    description:
+      "Handgemaakte springtouwen voor atleten. Ontdek de collectie en vind het jouwe.",
+  },
+  announcement: {
+    ariaLabel: "Lanceringsaanbieding",
+    success:
+      "Gelukt: check je inbox, je code voor −{percentage}% is onderweg. 📬",
+    successResent:
+      "Dit e-mailadres was al aangemeld: we hebben je code opnieuw gestuurd, voor het geval hij in je spam zat. 📬",
+    onFirstOrder: "op je eerste bestelling",
+    emailPlaceholder: "jij@email.com",
+    yourEmail: "Je e-mailadres",
+    sending: "Verzenden…",
+    wantMyCode: "Ik wil mijn code",
+    invalidEmail: "Dit e-mailadres lijkt niet geldig.",
+    rateLimited: "Te veel pogingen, probeer het straks opnieuw.",
+    genericError: "De aanmelding is niet gelukt. Probeer het opnieuw.",
+    closeBar: "Aanbiedingsbalk sluiten",
+  },
+  shippingBar: {
+    ariaLabel: "Gratis verzending",
+    fromPrefix: "Gratis verzending vanaf",
+  },
+  sale: {
+    ariaLabel: "Sale",
+    "black-friday": "Black Friday",
+    "cyber-monday": "Cyber Monday",
+    offer: "−{pct}% op alle springtouwen",
+    endsIn: "Eindigt over",
+    lastDay: "Laatste dag",
+    cta: "Bekijk springtouwen",
+    heroNote: "Korting automatisch toegepast in je winkelwagen",
+  },
+  discount: {
+    appliedTitle: "Code {code} toegepast",
+    appliedDescription:
+      "Je ziet de korting in je winkelwagen en bij het afrekenen.",
+    savedTitle: "Code {code} opgeslagen",
+    savedDescription: "Hij wordt automatisch op je winkelwagen toegepast.",
+  },
+};

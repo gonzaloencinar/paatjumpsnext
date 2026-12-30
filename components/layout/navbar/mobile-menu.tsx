@@ -10,7 +10,7 @@ import { useDictionary, useLocale } from "components/i18n/locale-context";
 import { PillArrow, pillClass, PillLabel } from "components/pill";
 import { browsePath } from "lib/i18n/routes";
 import type { CategoryMenuItem } from "./category-menu";
-import LanguageSwitcher from "./language-switcher";
+import { LanguageLinks } from "./language-switcher";
 import Search, { SearchSkeleton } from "./search";
 
 export default function MobileMenu({
@@ -118,9 +118,14 @@ export default function MobileMenu({
                   </div>
                 ) : null}
 
-                <div className="mt-4 flex w-full items-center justify-between pl-3">
-                  <p className="text-[13px] text-white/60">{t.nav.language}</p>
-                  <LanguageSwitcher onSelect={closeMobileMenu} />
+                <div className="mt-4 w-full">
+                  <p className="mb-1 px-3 text-[13px] text-white/60">
+                    {t.nav.language}
+                  </p>
+                  <LanguageLinks
+                    onSelect={closeMobileMenu}
+                    className="grid grid-cols-2 gap-1"
+                  />
                 </div>
               </div>
             </Dialog.Panel>

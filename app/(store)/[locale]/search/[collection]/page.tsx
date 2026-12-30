@@ -8,9 +8,10 @@ import ProductGridItems from "components/layout/product-grid-items";
 import { getRefineCategories } from "components/layout/search/refine/categories";
 import { RefineBar } from "components/layout/search/refine/refine-bar";
 import { defaultSort, sorting } from "lib/constants";
-import { isLocale, type Locale } from "lib/i18n/config";
-import { categoryPath, productPath } from "lib/i18n/routes";
-import { fill, getDictionary } from "lib/i18n/dictionaries";
+import { isLocale, localePrefix, type Locale } from "lib/i18n/config";
+import { categoryPath, languageAlternates, productPath } from "lib/i18n/routes";
+import { getDictionary } from "lib/i18n/dictionaries";
+import { fill } from "lib/i18n/fill";
 import { searchParamsToProductFilters } from "lib/search/filtering";
 import { baseUrl } from "lib/utils";
 
@@ -41,11 +42,7 @@ export async function generateMetadata(props: {
       fill(t.collection.fallbackDescription, { title: collection.title }),
     alternates: {
       canonical: categoryPath(locale, params.collection),
-      languages: {
-        es: categoryPath("es", params.collection),
-        en: categoryPath("en", params.collection),
-        "x-default": categoryPath("es", params.collection),
-      },
+      languages: languageAlternates((l) => categoryPath(l, params.collection)),
     },
     ...(indexable ? {} : { robots: { index: false, follow: false } }),
   };
@@ -154,7 +151,7 @@ function CollectionJsonLd({
   productHandles: string[];
 }) {
   const t = getDictionary(locale);
-  const homeUrl = locale === "en" ? `${baseUrl}/en` : baseUrl;
+  const homeUrl = `${baseUrl}${localePrefix(locale)}`;
   const blocks: object[] = [
     {
       "@context": "https://schema.org",

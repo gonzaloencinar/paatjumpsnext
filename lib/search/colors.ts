@@ -50,12 +50,55 @@ const COLOR_HEX: Record<string, string> = {
   gold: "#d4af37",
   golden: "#d4af37",
   silver: "#c7cdd4",
+  // Italiano (verde, rosa y lime ya están arriba).
+  nera: "#1c1c1c",
+  arancione: "#ea580c",
+  viola: "#7c3aed",
+  blu: "#2563eb",
+  // Português
+  preta: "#1c1c1c",
+  laranja: "#ea580c",
+  // Français
+  noire: "#1c1c1c",
+  verte: "#16a34a",
+  vert: "#16a34a",
+  rose: "#ec4899",
+  bleu: "#2563eb",
+  violette: "#7c3aed",
+  // Nederlands
+  zwart: "#1c1c1c",
+  oranje: "#ea580c",
+  roze: "#ec4899",
+  groen: "#16a34a",
+  appelgroen: "#16a34a",
+  bosgroen: "#16a34a",
+  kobaltblauw: "#2563eb",
+  paars: "#7c3aed",
+  limoengroen: "#84cc16",
+  // Deutsch (normalize() quita la diéresis: grün → grun).
+  schwarz: "#1c1c1c",
+  grun: "#16a34a",
+  apfelgrun: "#16a34a",
+  waldgrun: "#16a34a",
+  kobaltblau: "#2563eb",
+  violett: "#7c3aed",
+  limette: "#84cc16",
 };
 
 const normalize = (label: string) =>
   label.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); // strip accents
 
-const STOP_WORDS = new Set(["y", "de", "con", "la", "el", "and", "with"]);
+const STOP_WORDS = new Set([
+  "y",
+  "de",
+  "con",
+  "la",
+  "el",
+  "and",
+  "with",
+  "e",
+  "et",
+]);
 
 /**
  * Returns up to two hex colors found in a label. Handles multi-tone names like

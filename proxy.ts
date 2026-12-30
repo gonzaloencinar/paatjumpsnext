@@ -11,30 +11,23 @@ import {
 import {
   COUNTRY_COOKIE,
   LOCALE_COOKIE,
+  defaultLocale,
   isLocale,
-  type Locale,
+  localeFromPath,
 } from "@/lib/i18n/config";
+import { detectLocale } from "@/lib/i18n/detect";
 import {
   legacyRedirect,
   publicToInternal,
+  stripLocale,
   translatePath,
 } from "@/lib/i18n/routes";
 
-// Crawlers keep the canonical URLs: Spanish at the root, English at /en
-// (linked via hreflang). Auto-redirecting bots by IP would get the root
+// Crawlers keep the canonical URLs: Spanish at the root, the other languages in
+// their subfolder (linked via hreflang). Auto-redirecting bots by IP would get the root
 // indexed in English (Googlebot crawls from the US), so bots never redirect.
 const BOT_RE =
   /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|whatsapp|telegram|pinterest|preview/i;
-
-function detectLocale(request: NextRequest, country: string): Locale {
-  const cookieLocale = request.cookies.get(LOCALE_COOKIE)?.value;
-  if (isLocale(cookieLocale)) return cookieLocale;
-  if (country) return country === "ES" ? "es" : "en";
-  // Local dev / no geo header: fall back to the browser language.
-  const acceptLanguage = request.headers.get("accept-language");
-  if (acceptLanguage && !/^\s*es\b/i.test(acceptLanguage)) return "en";
-  return "es";
-}
 
 // Next 16 renamed the "middleware" file convention to "proxy" (same runtime).
 // convexAuthNextjsMiddleware envuelve todo el árbol: refresca las cookies de
@@ -101,26 +94,30 @@ export const proxy = convexAuthNextjsMiddleware(
       return NextResponse.redirect(url, 308);
     }
 
-    const isEnglishPath = pathname === "/en" || pathname.startsWith("/en/");
-    const preferred = detectLocale(request, country);
+    // Saved choice (switcher or previous visit) > country > browser language.
+    const cookieLocale = request.cookies.get(LOCALE_COOKIE)?.value;
+    const preferred = isLocale(cookieLocale)
+      ? cookieLocale
+      : detectLocale(country, request.headers.get("accept-language"));
+    const pathLocale = localeFromPath(pathname);
 
     let response: NextResponse;
-    if (isEnglishPath) {
-      // Real route segment: rewrite the localized public path onto the internal
-      // /search|/product route (app/(store)/[locale] with locale = "en").
-      const rel = pathname === "/en" ? "/" : pathname.slice(3);
+    if (pathLocale === defaultLocale && preferred !== defaultLocale && !isBot) {
+      // Non-Spanish visitor on an unprefixed (Spanish) URL → the same page in
+      // their language. Must translate slugs, not blind-prefix the locale (that
+      // breaks /combas/pvc).
       const url = request.nextUrl.clone();
-      url.pathname = `/en${publicToInternal("en", rel)}`;
-      response = NextResponse.rewrite(url);
-    } else if (preferred === "en" && !isBot) {
-      // Non-Spanish visitor on an unprefixed (Spanish) URL → the matching English
-      // URL. Must translate slugs, not blind-prefix /en (that breaks /combas/pvc).
-      const url = request.nextUrl.clone();
-      url.pathname = translatePath("es", "en", pathname);
+      url.pathname = translatePath(defaultLocale, preferred, pathname);
       response = NextResponse.redirect(url, 307);
     } else {
+      // Rewrite the localized public path onto the internal /search|/product
+      // route (app/(store)/[locale]). Prefixed URLs are always served as
+      // requested, whatever the visitor's country.
       const url = request.nextUrl.clone();
-      url.pathname = `/es${publicToInternal("es", pathname)}`;
+      url.pathname = `/${pathLocale}${publicToInternal(
+        pathLocale,
+        stripLocale(pathLocale, pathname),
+      )}`;
       response = NextResponse.rewrite(url);
     }
 

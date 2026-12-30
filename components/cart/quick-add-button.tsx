@@ -6,7 +6,7 @@ import { addItem } from "components/cart/actions";
 import { useCart } from "components/cart/cart-context";
 import { useDictionary, useLocale } from "components/i18n/locale-context";
 import { productPath } from "lib/i18n/routes";
-import { fill } from "lib/i18n/dictionaries";
+import { fill } from "lib/i18n/fill";
 import { Product } from "lib/shopify/types";
 import Link from "next/link";
 import { useActionState } from "react";

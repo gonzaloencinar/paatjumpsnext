@@ -7,7 +7,7 @@ import { getDictionary } from "lib/i18n/dictionaries";
 import { pagePath } from "lib/i18n/routes";
 
 // El contenido del blog solo existe en español: la canonical apunta siempre a
-// la URL raíz (/blog) aunque se visite bajo /en.
+// la URL raíz (/blog) aunque se visite bajo otro idioma.
 export async function generateMetadata(props: {
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
@@ -49,6 +49,7 @@ export default async function BlogIndexPage(props: {
           {posts.map((post) => (
             <article
               key={post.slug}
+              lang="es"
               className="rounded-[24px] bg-panel p-6 md:p-8"
             >
               <p className="mb-1 text-sm text-white/60">

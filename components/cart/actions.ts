@@ -1,5 +1,6 @@
 "use server";
 
+import { isLocale, shopifyLocale } from "lib/i18n/config";
 import {
   ATTRIBUTION_COOKIE,
   attributionToCartAttributes,
@@ -159,8 +160,8 @@ export async function redirectToCheckout(locale?: string) {
     // Force the checkout language to match the page the buyer is on (belt and
     // braces on top of the cart's @inContext). Requires the language to be
     // published in Shopify (Settings → Languages).
-    if (locale === "es" || locale === "en") {
-      url.searchParams.set("locale", locale);
+    if (isLocale(locale)) {
+      url.searchParams.set("locale", shopifyLocale(locale));
     }
     // Repetir los UTM del último touch en la URL: la analítica propia de
     // Shopify (customer journey) también los registra.

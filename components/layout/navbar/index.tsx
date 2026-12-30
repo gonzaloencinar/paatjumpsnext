@@ -51,7 +51,7 @@ export async function Navbar({ locale }: { locale: Locale }) {
           <Search />
         </Suspense>
       </div>
-      <div className="mx-2 hidden md:block lg:mx-4">
+      <div className="mx-1 hidden md:block lg:mx-2">
         <LanguageSwitcher />
       </div>
       <div className="flex items-center gap-1">

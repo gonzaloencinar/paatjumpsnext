@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { applyDiscountCode } from "components/cart/actions";
 import { useDictionary } from "components/i18n/locale-context";
-import { fill } from "lib/i18n/dictionaries";
+import { fill } from "lib/i18n/fill";
 
 // Aterrizaje desde el email (plan §8): paatjumps.com/?code=PAAT-XXXX →
 // guarda el código y lo aplica al carrito vía cartDiscountCodesUpdate.

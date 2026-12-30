@@ -18,9 +18,11 @@ import { useEffect, useState } from "react";
 import { useRefine } from "./use-refine";
 
 // Render swatches for any LIST facet that looks like a color, regardless of
-// whether the merchant models color as a variant option or a metafield.
+// whether the merchant models color as a variant option or a metafield. By id,
+// not only by label: the label comes translated ("Couleur", "Farbe", "Kleur"…).
 const isColorFacet = (facet: ProductFilterFacet) =>
-  facet.type === "LIST" && /colou?r/i.test(facet.label);
+  facet.type === "LIST" &&
+  (/\.colou?r$/i.test(facet.id) || /colou?r/i.test(facet.label));
 
 export function FacetControl({ facet }: { facet: ProductFilterFacet }) {
   if (facet.type === "PRICE_RANGE") return <PriceControl facet={facet} />;

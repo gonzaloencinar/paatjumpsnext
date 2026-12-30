@@ -4,7 +4,7 @@ import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { RopeSwatches } from "components/cart/rope-swatches";
 import { useDictionary } from "components/i18n/locale-context";
-import { fill } from "lib/i18n/dictionaries";
+import { fill } from "lib/i18n/fill";
 import type { Rope, RopeFamily } from "lib/packs";
 import Image from "next/image";
 import { useId, useState } from "react";

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import Prose from "components/prose";
 import { isLocale, localeTag } from "lib/i18n/config";
-import { pagePath } from "lib/i18n/routes";
+import { languageAlternates, pagePath } from "lib/i18n/routes";
 import { getDictionary } from "lib/i18n/dictionaries";
 import { getPage } from "lib/shopify";
 import { notFound } from "next/navigation";
@@ -22,11 +22,7 @@ export async function generateMetadata(props: {
     description: page.seo?.description || page.bodySummary,
     alternates: {
       canonical: pagePath(locale, params.page),
-      languages: {
-        es: pagePath("es", params.page),
-        en: pagePath("en", params.page),
-        "x-default": pagePath("es", params.page),
-      },
+      languages: languageAlternates((l) => pagePath(l, params.page)),
     },
     openGraph: {
       publishedTime: page.createdAt,

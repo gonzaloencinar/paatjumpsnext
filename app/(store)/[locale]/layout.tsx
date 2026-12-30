@@ -13,11 +13,17 @@ import { SaleProvider } from "components/marketing/sale-context";
 import { WelcomeToast } from "components/welcome-toast";
 import { getAnnouncedPromotion, getPromotionByCode } from "lib/crm/promotions";
 import { interTight } from "lib/fonts";
-import { defaultLocale, isLocale, locales } from "lib/i18n/config";
+import {
+  COUNTRY_COOKIE,
+  defaultLocale,
+  isLocale,
+  localePrefix,
+  locales,
+} from "lib/i18n/config";
+import { getClientDictionary } from "lib/i18n/dictionaries";
 import { browsePath } from "lib/i18n/routes";
 import { getCart } from "lib/shopify";
 import { IDENTITY_COOKIE } from "lib/crm/identity";
-import { COUNTRY_COOKIE } from "lib/i18n/config";
 import { getRopes } from "lib/ropes";
 import { activeSale } from "lib/sale";
 import { shippingZone } from "lib/shipping";
@@ -47,8 +53,8 @@ export const metadata = {
   },
 };
 
-// Prerender both language trees (Spanish is served at the root via the
-// middleware rewrite; English lives under /en).
+// Prerender every language tree (Spanish is served at the root via the proxy
+// rewrite; the rest live under their own subfolder).
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
@@ -125,7 +131,7 @@ export default async function StoreLayout({
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: SITE_NAME,
-    url: `${baseUrl}${locale === "en" ? "/en" : ""}`,
+    url: `${baseUrl}${localePrefix(locale)}`,
     inLanguage: locale,
     potentialAction: {
       "@type": "SearchAction",
@@ -158,7 +164,10 @@ export default async function StoreLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteJsonLd) }}
         />
-        <LocaleProvider locale={locale}>
+        <LocaleProvider
+          locale={locale}
+          dictionary={getClientDictionary(locale)}
+        >
           <ShippingProvider zone={zone}>
             <SaleProvider sale={sale}>
               <RopesProvider ropes={ropes}>

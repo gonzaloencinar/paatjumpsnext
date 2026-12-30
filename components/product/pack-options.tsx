@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import { useShippingZone } from "components/cart/shipping-context";
 import { useDictionary, useLocale } from "components/i18n/locale-context";
-import { fill } from "lib/i18n/dictionaries";
+import { fill } from "lib/i18n/fill";
 import { formatEuros } from "lib/i18n/money";
 import { PackSlots } from "./pack-slots";
 import type { PackChoice } from "./use-pack-choice";

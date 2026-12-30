@@ -1,4 +1,10 @@
-import { locales, type Locale } from "./config";
+import {
+  fallbackLocale,
+  locales,
+  localeFromPath,
+  localePrefix,
+  type Locale,
+} from "./config";
 
 /**
  * Localized URL scheme: public URLs are fully translated per language, while the
@@ -6,85 +12,232 @@ import { locales, type Locale } from "./config";
  * unchanged. The proxy (see proxy.ts) rewrites public → internal, so page code
  * keeps receiving the canonical Shopify handle.
  *
- *   Browse hub   ES /combas              EN /en/jump-ropes
- *   Category     ES /combas/pvc          EN /en/jump-ropes/pvc
- *                ES /combas/segmentada   EN /en/jump-ropes/beaded
- *   Product      ES /productos/<handle>  EN /en/products/<en-slug>
+ *   Browse hub   ES /combas              IT /it/corde-per-saltare
+ *   Category     ES /combas/segmentada   IT /it/corde-per-saltare/beaded
+ *   Product      ES /productos/<handle>  IT /it/prodotti/<slug italiano>
  *
- * Spanish is served at the root; English under /en.
+ * Spanish is served at the root; the rest under their own subfolder. Slugs are
+ * ASCII-only and use the term people search for in each market (volumes in
+ * docs/seo-internacional.md). Changing one breaks indexed URLs: add a redirect.
  */
 
 // Canonical Shopify collection handles (the store's real, Spanish handles).
 export const COL_PVC = "combas-pvc";
 export const COL_BEADED = "combas-segmentadas";
-const CANONICAL_COLLECTIONS = [COL_PVC, COL_BEADED];
 
 // Localized first-segment vocabulary.
-const BROWSE_ROOT: Record<Locale, string> = { es: "combas", en: "jump-ropes" };
+const BROWSE_ROOT: Record<Locale, string> = {
+  es: "combas",
+  en: "jump-ropes",
+  it: "corde-per-saltare",
+  pt: "cordas-de-saltar",
+  fr: "cordes-a-sauter",
+  nl: "springtouwen",
+  de: "springseile",
+};
 const PRODUCTS_ROOT: Record<Locale, string> = {
   es: "productos",
   en: "products",
+  it: "prodotti",
+  pt: "produtos",
+  fr: "produits",
+  nl: "producten",
+  de: "produkte",
 };
 
 // Category subslug per locale, keyed by canonical collection handle.
 const CATEGORY_SUBSLUG: Record<string, Record<Locale, string>> = {
-  [COL_PVC]: { es: "pvc", en: "pvc" },
-  [COL_BEADED]: { es: "segmentada", en: "beaded" },
+  [COL_PVC]: {
+    es: "pvc",
+    en: "pvc",
+    it: "pvc",
+    pt: "pvc",
+    fr: "pvc",
+    nl: "pvc",
+    de: "pvc",
+  },
+  [COL_BEADED]: {
+    es: "segmentada",
+    en: "beaded",
+    it: "beaded",
+    pt: "segmentadas",
+    fr: "perlees",
+    nl: "beaded",
+    de: "beaded",
+  },
 };
 
-// English product slug per canonical (Spanish) handle. The Spanish slug is the
-// handle itself, so only English needs a map. A new product falls back to its
-// handle until added here (functional, just not translated) — keep in sync with
-// tools/shopify-create when adding products.
-const PRODUCT_EN_SLUG: Record<string, string> = {
-  "comba-pvc-negra": "pvc-jump-rope-black",
-  "comba-pvc-naranja": "pvc-jump-rope-orange",
-  "comba-pvc-rosa": "pvc-jump-rope-pink",
-  "comba-pvc-verde": "pvc-jump-rope-green",
-  "comba-segmentada-negra": "beaded-jump-rope-black",
-  "comba-segmentada-naranja": "beaded-jump-rope-orange",
-  "comba-segmentada-verde-manzana": "beaded-jump-rope-apple-green",
-  "comba-segmentada-verde-bosque": "beaded-jump-rope-forest-green",
-  "comba-segmentada-azul-cobalto": "beaded-jump-rope-cobalt-blue",
-  "comba-segmentada-magenta": "beaded-jump-rope-magenta",
-  "comba-segmentada-violeta": "beaded-jump-rope-violet",
-  "comba-segmentada-naranja-y-negra": "beaded-jump-rope-orange-black",
-  "comba-segmentada-magenta-y-negra": "beaded-jump-rope-magenta-black",
-  "comba-segmentada-lima-y-negra": "beaded-jump-rope-lime-black",
+// Product slugs = family + color. The Spanish slug is the Shopify handle itself
+// (comba-pvc-negra), so only the other languages need a table. A product in a
+// color missing here falls back to its handle (functional, just not
+// translated) — keep in sync with tools/shopify-create when adding products.
+type Translated = Exclude<Locale, "es">;
+
+const FAMILY_SLUG: Record<string, Record<Translated, string>> = {
+  "comba-pvc": {
+    en: "pvc-jump-rope",
+    it: "corda-per-saltare-pvc",
+    pt: "corda-de-saltar-pvc",
+    fr: "corde-a-sauter-pvc",
+    nl: "pvc-springtouw",
+    de: "pvc-springseil",
+  },
+  "comba-segmentada": {
+    en: "beaded-jump-rope",
+    it: "corda-per-saltare-beaded",
+    pt: "corda-de-saltar-segmentada",
+    fr: "corde-a-sauter-perlee",
+    nl: "beaded-springtouw",
+    de: "beaded-springseil",
+  },
 };
+
+const COLOR_SLUG: Record<string, Record<Translated, string>> = {
+  negra: {
+    en: "black",
+    it: "nera",
+    pt: "preta",
+    fr: "noire",
+    nl: "zwart",
+    de: "schwarz",
+  },
+  naranja: {
+    en: "orange",
+    it: "arancione",
+    pt: "laranja",
+    fr: "orange",
+    nl: "oranje",
+    de: "orange",
+  },
+  rosa: {
+    en: "pink",
+    it: "rosa",
+    pt: "rosa",
+    fr: "rose",
+    nl: "roze",
+    de: "rosa",
+  },
+  verde: {
+    en: "green",
+    it: "verde",
+    pt: "verde",
+    fr: "verte",
+    nl: "groen",
+    de: "gruen",
+  },
+  "verde-manzana": {
+    en: "apple-green",
+    it: "verde-mela",
+    pt: "verde-maca",
+    fr: "vert-pomme",
+    nl: "appelgroen",
+    de: "apfelgruen",
+  },
+  "verde-bosque": {
+    en: "forest-green",
+    it: "verde-bosco",
+    pt: "verde-floresta",
+    fr: "vert-foret",
+    nl: "bosgroen",
+    de: "waldgruen",
+  },
+  "azul-cobalto": {
+    en: "cobalt-blue",
+    it: "blu-cobalto",
+    pt: "azul-cobalto",
+    fr: "bleu-cobalt",
+    nl: "kobaltblauw",
+    de: "kobaltblau",
+  },
+  magenta: {
+    en: "magenta",
+    it: "magenta",
+    pt: "magenta",
+    fr: "magenta",
+    nl: "magenta",
+    de: "magenta",
+  },
+  violeta: {
+    en: "violet",
+    it: "viola",
+    pt: "violeta",
+    fr: "violette",
+    nl: "paars",
+    de: "violett",
+  },
+  "naranja-y-negra": {
+    en: "orange-black",
+    it: "arancione-nera",
+    pt: "laranja-preta",
+    fr: "orange-noire",
+    nl: "oranje-zwart",
+    de: "orange-schwarz",
+  },
+  "magenta-y-negra": {
+    en: "magenta-black",
+    it: "magenta-nera",
+    pt: "magenta-preta",
+    fr: "magenta-noire",
+    nl: "magenta-zwart",
+    de: "magenta-schwarz",
+  },
+  "lima-y-negra": {
+    en: "lime-black",
+    it: "lime-nera",
+    pt: "lima-preta",
+    fr: "lime-noire",
+    nl: "limoengroen-zwart",
+    de: "limette-schwarz",
+  },
+};
+
+function productSlug(locale: Locale, handle: string): string {
+  if (locale === "es") return handle;
+  for (const [family, slugs] of Object.entries(FAMILY_SLUG)) {
+    if (!handle.startsWith(`${family}-`)) continue;
+    const color = COLOR_SLUG[handle.slice(family.length + 1)];
+    if (color) return `${slugs[locale]}-${color[locale]}`;
+  }
+  return handle;
+}
 
 // Reverse lookups, built once at module load.
-const SUBSLUG_TO_HANDLE: Record<Locale, Record<string, string>> = {
-  es: {},
-  en: {},
-};
-for (const handle of CANONICAL_COLLECTIONS) {
-  const perLocale = CATEGORY_SUBSLUG[handle];
-  if (!perLocale) continue;
-  for (const locale of locales) {
-    SUBSLUG_TO_HANDLE[locale][perLocale[locale]] = handle;
-  }
-}
-const EN_SLUG_TO_HANDLE: Record<string, string> = {};
-for (const [handle, slug] of Object.entries(PRODUCT_EN_SLUG)) {
-  EN_SLUG_TO_HANDLE[slug] = handle;
-}
+const byLocale = (entries: (locale: Locale) => [string, string][]) =>
+  Object.fromEntries(
+    locales.map((locale) => [locale, Object.fromEntries(entries(locale))]),
+  ) as Record<Locale, Record<string, string>>;
 
-// rel is "" (home) or a path starting with "/". English gets the /en prefix.
+const SUBSLUG_TO_HANDLE = byLocale((locale) =>
+  Object.entries(CATEGORY_SUBSLUG).map(([handle, slugs]) => [
+    slugs[locale],
+    handle,
+  ]),
+);
+const SLUG_TO_HANDLE = byLocale((locale) =>
+  Object.keys(FAMILY_SLUG).flatMap((family) =>
+    Object.keys(COLOR_SLUG).map((color): [string, string] => {
+      const handle = `${family}-${color}`;
+      return [productSlug(locale, handle), handle];
+    }),
+  ),
+);
+
+// rel is "" (home) or a path starting with "/".
 function withPrefix(locale: Locale, rel: string): string {
-  if (locale === "en") return rel ? `/en${rel}` : "/en";
-  return rel || "/";
+  return `${localePrefix(locale)}${rel}` || "/";
 }
 
-function stripLocale(locale: Locale, pathname: string): string {
-  if (locale === "en") {
-    if (pathname === "/en") return "";
-    if (pathname.startsWith("/en/")) return pathname.slice(3);
-  }
-  return pathname === "/" ? "" : pathname;
+// Public pathname → locale-relative path ("" for home).
+export function stripLocale(locale: Locale, pathname: string): string {
+  const prefix = localePrefix(locale);
+  const rel =
+    prefix && (pathname === prefix || pathname.startsWith(`${prefix}/`))
+      ? pathname.slice(prefix.length)
+      : pathname;
+  return rel === "/" ? "" : rel;
 }
 
-// ── Outbound link builders (full public path, incl. /en for English) ─────────
+// ── Outbound link builders (full public path, incl. subfolder) ───────────────
 
 export function homePath(locale: Locale): string {
   return withPrefix(locale, "");
@@ -100,12 +253,28 @@ export function categoryPath(locale: Locale, handle: string): string {
 }
 
 export function productPath(locale: Locale, handle: string): string {
-  const slug = locale === "en" ? (PRODUCT_EN_SLUG[handle] ?? handle) : handle;
-  return withPrefix(locale, `/${PRODUCTS_ROOT[locale]}/${slug}`);
+  return withPrefix(
+    locale,
+    `/${PRODUCTS_ROOT[locale]}/${productSlug(locale, handle)}`,
+  );
 }
 
 export function pagePath(locale: Locale, handle: string): string {
   return withPrefix(locale, `/${handle}`);
+}
+
+/**
+ * hreflang alternates for a page that exists in every language: one entry per
+ * locale (self included, as Google requires) plus x-default, which points at the
+ * version served to visitors whose language we don't have.
+ */
+export function languageAlternates(
+  path: (locale: Locale) => string,
+): Record<string, string> {
+  return {
+    ...Object.fromEntries(locales.map((locale) => [locale, path(locale)])),
+    "x-default": path(fallbackLocale),
+  };
 }
 
 // ── Proxy (middleware) helpers ───────────────────────────────────────────────
@@ -126,9 +295,7 @@ export function publicToInternal(locale: Locale, publicRel: string): string {
     return `/search/${SUBSLUG_TO_HANDLE[locale][second] ?? second}`;
   }
   if (first === PRODUCTS_ROOT[locale] && second) {
-    const handle =
-      locale === "en" ? (EN_SLUG_TO_HANDLE[second] ?? second) : second;
-    return `/product/${handle}`;
+    return `/product/${SLUG_TO_HANDLE[locale][second] ?? second}`;
   }
   return publicRel;
 }
@@ -136,11 +303,10 @@ export function publicToInternal(locale: Locale, publicRel: string): string {
 /**
  * Retired URLs (the pre-localization /search and /product routes) → their new
  * localized public path, or null when `pathname` isn't a legacy URL. Locale is
- * inferred from the /en prefix.
+ * inferred from the subfolder.
  */
 export function legacyRedirect(pathname: string): string | null {
-  const enPrefixed = pathname === "/en" || pathname.startsWith("/en/");
-  const locale: Locale = enPrefixed ? "en" : "es";
+  const locale = localeFromPath(pathname);
   const segments = stripLocale(locale, pathname).split("/").filter(Boolean);
   const first = segments[0];
   const second = segments[1];
@@ -154,8 +320,8 @@ export function legacyRedirect(pathname: string): string | null {
 
 /**
  * Translate a full pathname from one locale to another. Used by the geo redirect
- * (so a non-Spanish visitor on a Spanish URL lands on the matching English URL,
- * not a broken blind /en prefix) and to build hreflang alternates.
+ * (so a non-Spanish visitor on a Spanish URL lands on the matching page in their
+ * language, not on a broken blind prefix) and by the language switcher.
  */
 export function translatePath(
   from: Locale,
@@ -176,9 +342,7 @@ export function translatePath(
       : withPrefix(to, `/${BROWSE_ROOT[to]}/${second}`);
   }
   if (first === PRODUCTS_ROOT[from] && second) {
-    const handle =
-      from === "en" ? (EN_SLUG_TO_HANDLE[second] ?? second) : second;
-    return productPath(to, handle);
+    return productPath(to, SLUG_TO_HANDLE[from][second] ?? second);
   }
   return withPrefix(to, rel); // static page / unknown
 }

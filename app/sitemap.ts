@@ -1,5 +1,13 @@
 import { getPublishedPosts } from "lib/blog/queries";
-import { browsePath, categoryPath, productPath } from "lib/i18n/routes";
+import { locales, type Locale } from "lib/i18n/config";
+import {
+  browsePath,
+  categoryPath,
+  homePath,
+  languageAlternates,
+  pagePath,
+  productPath,
+} from "lib/i18n/routes";
 import {
   getAllProductsForSitemap,
   getCollections,
@@ -16,38 +24,26 @@ type Route = MetadataRoute.Sitemap[number];
 // hiccup no longer turns a live request into a 500 ("couldn't fetch" in GSC).
 export const revalidate = 3600;
 
-// Spanish lives at the root, English under /en. Home and static pages share the
-// same slug in both languages, so /en is a plain prefix here.
-function localized(path: string, lastModified: string): Route[] {
-  const es = `${baseUrl}${path}`;
-  const en = `${baseUrl}/en${path}`;
-  const alternates = { languages: { es, en, "x-default": es } };
-  return [
-    { url: es, lastModified, alternates },
-    { url: en, lastModified, alternates },
-  ];
-}
-
-// Collections and products have fully translated slugs per language, so their
-// two URLs are built from lib/i18n/routes rather than a plain /en prefix.
-function altPair(
-  esPath: string,
-  enPath: string,
+// One entry per language, each listing all its alternates (itself included):
+// that's the reciprocity hreflang needs.
+function localized(
+  path: (locale: Locale) => string,
   lastModified: string,
 ): Route[] {
-  const es = `${baseUrl}${esPath}`;
-  const en = `${baseUrl}${enPath}`;
-  const alternates = { languages: { es, en, "x-default": es } };
-  return [
-    { url: es, lastModified, alternates },
-    { url: en, lastModified, alternates },
-  ];
+  const url = (locale: Locale) =>
+    `${baseUrl}${path(locale)}`.replace(/\/$/, "");
+  const alternates = { languages: languageAlternates(url) };
+  return locales.map((locale) => ({
+    url: url(locale),
+    lastModified,
+    alternates,
+  }));
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   validateEnvironmentVariables();
 
-  const routesMap = localized("", new Date().toISOString());
+  const routesMap = localized(homePath, new Date().toISOString());
 
   const collectionsPromise = getCollections().then((collections) =>
     collections
@@ -57,10 +53,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .flatMap((collection) =>
         // handle "" is the synthetic "All" entry → the browse hub.
         collection.handle === ""
-          ? altPair(browsePath("es"), browsePath("en"), collection.updatedAt)
-          : altPair(
-              categoryPath("es", collection.handle),
-              categoryPath("en", collection.handle),
+          ? localized(browsePath, collection.updatedAt)
+          : localized(
+              (locale) => categoryPath(locale, collection.handle),
               collection.updatedAt,
             ),
       ),
@@ -68,19 +63,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const productsPromise = getAllProductsForSitemap().then((products) =>
     products.flatMap((product) =>
-      altPair(
-        productPath("es", product.handle),
-        productPath("en", product.handle),
+      localized(
+        (locale) => productPath(locale, product.handle),
         product.updatedAt,
       ),
     ),
   );
 
   const pagesPromise = getPages().then((pages) =>
-    pages.flatMap((page) => localized(`/${page.handle}`, page.updatedAt)),
+    pages
+      // Una página sin texto (hoy, «Contacto») no aporta nada al índice, y
+      // menos repetida en cada idioma.
+      .filter((page) => page.body.trim())
+      .flatMap((page) =>
+        localized((locale) => pagePath(locale, page.handle), page.updatedAt),
+      ),
   );
 
-  // Blog solo en español: una única URL canónica por entrada, sin par /en.
+  // Blog solo en español: una única URL canónica por entrada, sin alternativas.
   const blogPromise = getPublishedPosts().then((posts): Route[] => [
     ...(posts.length > 0
       ? [{ url: `${baseUrl}/blog`, lastModified: new Date().toISOString() }]

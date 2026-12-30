@@ -1,33 +1,37 @@
 "use client";
 
-import { defaultLocale, type Locale } from "lib/i18n/config";
-import { getDictionary, type Dictionary } from "lib/i18n/dictionaries";
-import { createContext, useContext, useEffect, type ReactNode } from "react";
+import type { Locale } from "lib/i18n/config";
+import type { ClientDictionary } from "lib/i18n/dictionaries";
+import { createContext, useContext, type ReactNode } from "react";
 
-const LocaleContext = createContext<Locale>(defaultLocale);
+type LocaleValue = { locale: Locale; dictionary: ClientDictionary };
 
+const LocaleContext = createContext<LocaleValue | null>(null);
+
+// El diccionario llega del layout (servidor) por props: así el navegador solo
+// descarga los textos de su idioma y no los de los siete.
 export function LocaleProvider({
   locale,
+  dictionary,
   children,
-}: {
-  locale: Locale;
-  children: ReactNode;
-}) {
-  // The single root layout renders <html lang="es">; keep the attribute in
-  // sync for the English tree (hreflang alternates carry the SEO signal).
-  useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
-
+}: LocaleValue & { children: ReactNode }) {
   return (
-    <LocaleContext.Provider value={locale}>{children}</LocaleContext.Provider>
+    <LocaleContext.Provider value={{ locale, dictionary }}>
+      {children}
+    </LocaleContext.Provider>
   );
 }
 
-export function useLocale(): Locale {
-  return useContext(LocaleContext);
+function useLocaleContext(): LocaleValue {
+  const value = useContext(LocaleContext);
+  if (!value) throw new Error("useLocale/useDictionary need <LocaleProvider>");
+  return value;
 }
 
-export function useDictionary(): Dictionary {
-  return getDictionary(useLocale());
+export function useLocale(): Locale {
+  return useLocaleContext().locale;
+}
+
+export function useDictionary(): ClientDictionary {
+  return useLocaleContext().dictionary;
 }

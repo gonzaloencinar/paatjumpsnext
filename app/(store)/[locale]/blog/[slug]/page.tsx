@@ -74,7 +74,9 @@ export default async function BlogPostPage(props: {
       >
         ← {t.blog.backToBlog}
       </Link>
-      <h1 className="display-1 mt-4 mb-5">{post.title}</h1>
+      <h1 lang="es" className="display-1 mt-4 mb-5">
+        {post.title}
+      </h1>
       <p className="mb-10 text-sm text-white/50">
         {post.published_at
           ? `${t.blog.publishedPrefix} ${dateFormat.format(new Date(post.published_at))} · `
@@ -90,7 +92,9 @@ export default async function BlogPostPage(props: {
           loading="lazy"
         />
       ) : null}
-      <Prose className="!max-w-none" html={markdownToHtml(post.content_md)} />
+      <div lang="es">
+        <Prose className="!max-w-none" html={markdownToHtml(post.content_md)} />
+      </div>
     </article>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useDictionary, useLocale } from "components/i18n/locale-context";
 import { useSale } from "components/marketing/sale-context";
-import { fill } from "lib/i18n/dictionaries";
+import { fill } from "lib/i18n/fill";
 import { browsePath } from "lib/i18n/routes";
 import type { Sale } from "lib/sale";
 import Link from "next/link";

@@ -1,25 +1,9 @@
 "use client";
 
-import { LOCALE_COOKIE, isLocale, type Locale } from "lib/i18n/config";
-import { getDictionary } from "lib/i18n/dictionaries";
-import { useEffect, useState } from "react";
-
-// Root-level boundary renders outside the store's LocaleProvider, so the
-// locale comes from the middleware cookie (client-side) instead of context.
-function useCookieLocale(): Locale {
-  const [locale, setLocale] = useState<Locale>("es");
-  useEffect(() => {
-    const match = document.cookie.match(
-      new RegExp(`(?:^|; )${LOCALE_COOKIE}=(\\w+)`),
-    );
-    const value = match?.[1];
-    if (isLocale(value)) setLocale(value);
-  }, []);
-  return locale;
-}
+import { useDictionary } from "components/i18n/locale-context";
 
 export default function Error({ reset }: { reset: () => void }) {
-  const t = getDictionary(useCookieLocale());
+  const t = useDictionary();
 
   return (
     <div className="mx-2.5 mt-28 mb-12 flex max-w-xl flex-col rounded-[24px] bg-panel p-8 sm:mx-auto md:p-12">

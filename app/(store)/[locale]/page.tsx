@@ -3,6 +3,7 @@ import Footer from "components/layout/footer";
 import { Hero } from "components/layout/hero";
 import { isLocale } from "lib/i18n/config";
 import { getDictionary } from "lib/i18n/dictionaries";
+import { homePath, languageAlternates } from "lib/i18n/routes";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -20,8 +21,8 @@ export async function generateMetadata(props: {
     title: `${t.home.metaTitle} | ${process.env.SITE_NAME ?? "Paat Jumps"}`,
     description: t.home.metaDescription,
     alternates: {
-      canonical: locale === "en" ? "/en" : "/",
-      languages: { es: "/", en: "/en", "x-default": "/" },
+      canonical: homePath(locale),
+      languages: languageAlternates(homePath),
     },
     openGraph: {
       type: "website",
