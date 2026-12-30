@@ -11,7 +11,7 @@ import { localeTag } from "lib/i18n/config";
 import { fill } from "lib/i18n/dictionaries";
 import { productPath } from "lib/i18n/routes";
 import { cartRopeCounts } from "lib/packs";
-import { ES_MAINLAND_THRESHOLD, HIGH_THRESHOLD } from "lib/shipping";
+import { ES_MAINLAND_THRESHOLD } from "lib/shipping";
 import { createUrl } from "lib/utils";
 import Image from "next/image";
 import Link from "next/link";
@@ -317,7 +317,7 @@ export default function CartModal() {
                       <p>{t.cart.shipping}</p>
                       {qualifiesFreeShipping ? (
                         <p className="text-right font-medium text-orange-500">
-                          {t.cart.freeStarred}
+                          {t.cart.free}
                         </p>
                       ) : showFreeShipping && zone ? (
                         <p className="text-right">
@@ -330,13 +330,7 @@ export default function CartModal() {
                         </p>
                       )}
                     </div>
-                    {qualifiesFreeShipping && zone ? (
-                      <p className="mb-3 text-right text-xs text-white/60">
-                        {zone.threshold >= HIGH_THRESHOLD
-                          ? t.cart.freeShippingFootnoteHigh
-                          : t.cart.freeShippingFootnote}
-                      </p>
-                    ) : !qualifiesFreeShipping && showFreeShipping ? (
+                    {!qualifiesFreeShipping && showFreeShipping ? (
                       <p className="mb-3 text-right text-xs text-white/60">
                         {t.cart.estimatedShippingNote}
                       </p>

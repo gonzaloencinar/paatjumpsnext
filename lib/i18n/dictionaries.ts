@@ -61,10 +61,8 @@ const es = {
     title: "Mi carrito",
     empty: "Tu carrito está vacío.",
     shipping: "Envío",
-    freeStarred: "Gratis*",
+    free: "Gratis",
     calculatedAtCheckout: "Se calcula al finalizar la compra",
-    freeShippingFootnote: "*Envío gratis a Península y Baleares",
-    freeShippingFootnoteHigh: "*Envío gratis a partir de 100 €",
     estimatedShippingNote:
       "*Envío estimado por tu ubicación; se confirma al finalizar la compra",
     discountApplied: "Código aplicado",
@@ -326,10 +324,8 @@ const en = {
     title: "My cart",
     empty: "Your cart is empty.",
     shipping: "Shipping",
-    freeStarred: "Free*",
+    free: "Free",
     calculatedAtCheckout: "Calculated at checkout",
-    freeShippingFootnote: "*Free shipping in mainland Spain & Balearic Islands",
-    freeShippingFootnoteHigh: "*Free shipping on orders over €100",
     estimatedShippingNote:
       "*Estimated shipping for your location; confirmed at checkout",
     discountApplied: "Discount applied",
