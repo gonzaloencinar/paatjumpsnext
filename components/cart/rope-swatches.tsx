@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import type { Rope } from "lib/packs";
 import Image from "next/image";
@@ -50,6 +51,11 @@ export function RopeSwatches({
                 sizes="(min-width: 640px) 110px, 22vw"
                 className="object-cover"
               />
+              {active ? (
+                <span className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-orange-600">
+                  <CheckIcon aria-hidden className="size-3" strokeWidth={3} />
+                </span>
+              ) : null}
             </button>
           </li>
         );
