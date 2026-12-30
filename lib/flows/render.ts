@@ -34,7 +34,7 @@ export type EmailData = {
   total: { amount: number; currency: string } | null;
   products: EmailItem[]; // más vendidas
   families: { beaded: string | null; pvc: string | null }; // fotos
-  actionUrl: string | null; // recuperar el checkout / ver la comba
+  actionUrl: string | null; // recuperar el checkout / ver la comba / opinar
   unsubscribeUrl: string;
   tagUrl: (url: string) => string; // UTM + identidad en los enlaces a la tienda
 };
@@ -53,7 +53,7 @@ const LAYOUT: Record<
   FlowEmailId,
   {
     blocks: Block[];
-    to: "shop" | "home" | "action" | "review" | "none";
+    to: "shop" | "home" | "action" | "none";
     plain?: true;
   }
 > = {
@@ -83,8 +83,8 @@ const LAYOUT: Record<
   post_1b: { blocks: ["hero"], to: "home" },
   post_2: { blocks: [], to: "none" },
   post_3: { blocks: ["families"], to: "shop" },
-  review_1: { blocks: ["items"], to: "review" },
-  review_2: { blocks: [], to: "review" },
+  review_1: { blocks: ["items"], to: "action" },
+  review_2: { blocks: ["items"], to: "action" },
   winback_1: { blocks: ["products"], to: "shop" },
   winback_2: { blocks: ["families"], to: "shop" },
   winback_3: { blocks: [], to: "none", plain: true },
@@ -173,7 +173,6 @@ export function renderFlowEmail(
     shop: shopUrl,
     home: store(homePath(locale)),
     action: data.actionUrl ? data.tagUrl(data.actionUrl) : shopUrl,
-    review: `mailto:${REPLY_TO}?subject=${encodeURIComponent(common.reviewSubject)}`,
     none: null,
   }[layout.to];
 
@@ -251,6 +250,10 @@ export function renderFlowEmail(
   }
 
   if (layout.blocks.includes("cart") || layout.blocks.includes("items")) {
+    // En los de reseñas, cada comba lleva sus estrellas al formulario.
+    const stars = email.startsWith("review")
+      ? `<br /><span style="font-size:24px;line-height:1.4;letter-spacing:3px;color:#fb923c;">★★★★★</span>`
+      : "";
     const rows = data.items.slice(0, 8).map((item) => {
       const detail = [
         item.quantity ? `${item.quantity} ${common.units}` : null,
@@ -268,7 +271,7 @@ export function renderFlowEmail(
         item.image
           ? `<td width="112" valign="middle" style="padding:0 16px 14px 0;">${wrap(`<img src="${escapeHtml(sized(item.image, 260))}" width="96" alt="" style="display:block;width:96px;height:auto;border:0;border-radius:10px;" />`)}</td>`
           : ""
-      }<td valign="middle" ${item.image ? "" : 'colspan="2" '}style="padding:0 0 14px;font-size:16px;line-height:1.4;color:#ffffff;">${wrap(`<strong style="font-weight:600;color:#ffffff;">${escapeHtml(item.title)}</strong>`)}${detail ? `<br /><span style="font-size:15px;color:${TEXT};">${escapeHtml(detail)}</span>` : ""}</td></tr>`;
+      }<td valign="middle" ${item.image ? "" : 'colspan="2" '}style="padding:0 0 14px;font-size:16px;line-height:1.4;color:#ffffff;">${wrap(`<strong style="font-weight:600;color:#ffffff;">${escapeHtml(item.title)}</strong>${stars}`)}${detail ? `<br /><span style="font-size:15px;color:${TEXT};">${escapeHtml(detail)}</span>` : ""}</td></tr>`;
     });
     if (rows.length > 0) {
       html.push(

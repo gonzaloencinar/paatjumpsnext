@@ -24,7 +24,6 @@ export type FlowCopy = {
     beadedText: string;
     pvc: string;
     pvcText: string;
-    reviewSubject: string; // asunto del email de respuesta con la opinión
     reason: string; // por qué recibe el email
     reasonStock: string;
     unsubscribe: string;

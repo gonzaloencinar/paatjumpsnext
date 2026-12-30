@@ -7,6 +7,8 @@ import { sendCrmEmail } from "@/lib/email/send";
 import { identityToken, unsubscribeUrl } from "@/lib/email/tokens";
 import { shopifyLocale, type Locale } from "@/lib/i18n/config";
 import { productPath } from "@/lib/i18n/routes";
+import { orderedProducts } from "@/lib/reviews/data";
+import { reviewUrl } from "@/lib/reviews/link";
 import { getProduct, getProducts, shopifyFetch } from "@/lib/shopify";
 import type { Product } from "@/lib/shopify/types";
 import type { FunctionReturnType } from "convex/server";
@@ -155,6 +157,18 @@ async function emailData(job: Job): Promise<EmailData | null> {
     const item = productItem(product, locale);
     data.items = [item];
     data.actionUrl = new URL(item.url!, CRM.baseUrl).toString();
+  } else if (job.flow === "review") {
+    const products = await orderedProducts(job.orderItems, locale);
+    // Nada que valorar: lo que compró ya no está en la tienda.
+    if (job.orderId === null || products.length === 0) return null;
+    const url = reviewUrl(job.orderId, locale);
+    data.actionUrl = url;
+    data.items = products.map(({ productId, title, image }) => ({
+      title,
+      image,
+      url: `${url}#comba-${productId}`,
+      price: null,
+    }));
   } else if (job.orderItems) {
     data.items = (
       await lineItems(job.orderItems, locale, {

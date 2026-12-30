@@ -17,7 +17,6 @@ export const nl: FlowCopy = {
     beadedText: "Gewicht en ritme. Om te leren en voor freestyle.",
     pvc: "PVC touwen",
     pvcText: "Licht en snel. Voor double unders en training.",
-    reviewSubject: "Mijn mening over mijn springtouw",
     reason:
       "Je krijgt deze e-mail omdat je je hebt aangemeld op paatjumps.com.",
     reasonStock:
@@ -299,9 +298,12 @@ export const nl: FlowCopy = {
       preheader: "Vertel het ons in een minuut.",
       title: "Hoe bevalt je touw?",
       body: [
-        "Je hebt je bestelling nu een paar dagen en we horen graag wat je ervan vindt. Beantwoord deze e-mail met wat je kwijt wilt, al is het maar één regel. Zo kunnen we beter worden.",
+        "Je hebt je bestelling nu een paar dagen en we horen graag wat je ervan vindt. Het kost een minuut: kies je sterren en vertel hoe het gaat.",
+        "Je beoordeling helpt anderen bij het kiezen van hun touw, en ons om beter te worden.",
       ],
-      after: ["Ging er iets mis? Laat het ook weten, dan lossen we het op."],
+      after: [
+        "Ging er iets mis? Beantwoord deze e-mail, dan lossen we het op.",
+      ],
       cta: "Mijn mening geven",
     },
     review_2: {
@@ -310,7 +312,7 @@ export const nl: FlowCopy = {
       title: "Help je ons even?",
       body: [
         "We zijn een klein merk en het helpt ons het meest om te weten hoe het gaat met wat je kocht: wat je goed vindt, wat je zou veranderen en waarvoor je het gebruikt.",
-        "Eén regel is genoeg. We lezen alles.",
+        "Een paar zinnen is genoeg. We zetten hem ongewijzigd op de site, goed of slecht.",
       ],
       cta: "Mijn mening geven",
     },

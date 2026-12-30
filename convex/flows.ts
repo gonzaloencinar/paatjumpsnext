@@ -259,6 +259,7 @@ export const claimDue = mutation({
         step: enrollment.step,
         email,
         productHandle: enrollment.productHandle ?? null,
+        orderId: orderId ?? null,
         contact: {
           id: contact._id as string,
           email: contact.email,

@@ -4,10 +4,12 @@ import Footer from "components/layout/footer";
 import { Authority } from "components/product/authority";
 import { Gallery } from "components/product/gallery";
 import { ProductDescription } from "components/product/product-description";
+import { Reviews } from "components/product/reviews";
 import { HIDDEN_PRODUCT_TAG } from "lib/constants";
 import { isLocale, localePrefix, type Locale } from "lib/i18n/config";
 import { browsePath, languageAlternates, productPath } from "lib/i18n/routes";
 import { getDictionary } from "lib/i18n/dictionaries";
+import { getProductReviews } from "lib/reviews/data";
 import { getProduct, getProductRecommendations } from "lib/shopify";
 import type { Image } from "lib/shopify/types";
 import { baseUrl, truncateForMeta } from "lib/utils";
@@ -85,6 +87,7 @@ export default async function ProductPage(props: {
   const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
     .toISOString()
     .split("T")[0];
+  const reviews = await getProductReviews(product.handle, locale);
   const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -93,6 +96,26 @@ export default async function ProductPage(props: {
     image: product.images.slice(0, 5).map((image: Image) => image.url),
     url: productUrl,
     brand: { "@type": "Brand", name: "Paat Jumps" },
+    // Estrellas en Google: siempre con el texto original de cada reseña.
+    ...(reviews
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: reviews.average,
+            reviewCount: reviews.count,
+          },
+          review: reviews.reviews.slice(0, 10).map((review) => ({
+            "@type": "Review",
+            author: { "@type": "Person", name: review.author },
+            datePublished: new Date(review.createdAt)
+              .toISOString()
+              .slice(0, 10),
+            reviewRating: { "@type": "Rating", ratingValue: review.rating },
+            ...(review.title ? { name: review.title } : {}),
+            reviewBody: review.body,
+          })),
+        }
+      : {}),
     offers: singlePrice
       ? {
           "@type": "Offer",
@@ -142,7 +165,8 @@ export default async function ProductPage(props: {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(productJsonLd),
+          // Lleva texto escrito por clientes: que no pueda cerrar el script.
+          __html: JSON.stringify(productJsonLd).replace(/</g, "\\u003c"),
         }}
       />
       <script
@@ -175,11 +199,12 @@ export default async function ProductPage(props: {
 
             <div className="px-3 lg:basis-1/2 lg:px-0 lg:py-6">
               <Suspense fallback={null}>
-                <ProductDescription product={product} />
+                <ProductDescription product={product} locale={locale} />
               </Suspense>
             </div>
           </div>
         </div>
+        <Reviews handle={product.handle} locale={locale} />
         <Authority locale={locale} />
         <RelatedProducts id={product.id} locale={locale} />
       </div>

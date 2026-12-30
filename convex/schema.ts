@@ -214,6 +214,34 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_email", ["email"]),
 
+  // Reseñas de producto con compra verificada (convex/reviews.ts).
+  reviews: defineTable({
+    orderId: v.number(), // id de Shopify
+    productId: v.number(),
+    productHandle: v.string(),
+    family: v.string(), // modelo: lo comparten todos los colores
+    productTitle: v.string(),
+    email: v.string(),
+    author: v.string(), // nombre público: el que elige o su nombre de pila
+    rating: v.number(), // 1-5
+    title: v.optional(v.string()),
+    body: v.string(),
+    status: v.union(v.literal("published"), v.literal("hidden")),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    // Idioma en que se escribió ("other" si no es de la tienda) y traducción
+    // automática a los demás (convex/reviewTranslations.ts).
+    lang: v.optional(v.string()),
+    translations: v.optional(
+      v.record(
+        v.string(),
+        v.object({ title: v.optional(v.string()), body: v.string() }),
+      ),
+    ),
+  })
+    .index("by_order_and_product", ["orderId", "productId"])
+    .index("by_family_and_status", ["family", "status", "createdAt"]),
+
   email_sends: defineTable({
     legacyId: v.optional(v.string()),
     contactId: v.optional(v.id("contacts")),

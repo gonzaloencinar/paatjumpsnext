@@ -25,7 +25,7 @@ El cron de cada minuto (`/api/cron/automations`) envía lo pendiente; el email c
 - Un pedido corta los flujos de venta y arranca post-compra, reseñas y winback.
 - Un flujo apagado saca a quien tuviera dentro: al encenderlo no salen emails atrasados.
 - `welcome_1b` (no abrió el primero) necesita que Resend mida aperturas. Sin ninguna apertura registrada no se envía.
-- Las reseñas se piden 14 días después del pedido y solo si consta como enviado. Se responden por email.
+- Las reseñas se piden 14 días después del pedido y solo si consta como enviado. El enlace lleva a `/resenas` (ver `docs/resenas.md`).
 
 ## Idioma
 
@@ -39,10 +39,6 @@ El cron de cada minuto (`/api/cron/automations`) envía lo pendiente; el email c
 
 Sale a los 6 segundos, al ir a salir (escritorio) o al pulsar la barra. Primero guarda el email; el teléfono es un segundo paso opcional. Cerrarlo lo silencia 14 días. A quien ya está identificado o lleva el código le sale la barra de envío gratis.
 
-## Puesta en marcha
+## Estado
 
-1. Desplegar (push a `main`).
-2. `/admin/automations` → «Activar todos».
-3. En Resend, activar la medición de aperturas y clics del dominio.
-4. `npx convex run flows:purgeLegacy --prod` borra los datos del sistema anterior.
-5. Llamar una vez a `/api/cron/shopify-sync?full=1` para rellenar el idioma de los clientes antiguos.
+En producción desde el 30/12/2026, con los diez flujos activos. Resend mide aperturas y clics con el subdominio `links.paatjumps.com` (CNAME en Cloudflare, sin proxy).

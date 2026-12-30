@@ -17,7 +17,6 @@ export const de: FlowCopy = {
     beadedText: "Gewicht und Rhythmus. Zum Lernen und für Freestyle.",
     pvc: "PVC-Springseile",
     pvcText: "Leicht und schnell. Für Double Unders und Training.",
-    reviewSubject: "Meine Meinung zu meinem Springseil",
     reason:
       "Du bekommst diese E-Mail, weil du dich auf paatjumps.com angemeldet hast.",
     reasonStock:
@@ -302,10 +301,11 @@ export const de: FlowCopy = {
       preheader: "Erzähl es uns in einer Minute.",
       title: "Wie ist dein Springseil?",
       body: [
-        "Du hast deine Bestellung jetzt seit ein paar Tagen und wir würden gern wissen, wie du sie findest. Antworte auf diese E-Mail mit allem, was du loswerden willst, auch wenn es nur eine Zeile ist. Das hilft uns, besser zu werden.",
+        "Du hast deine Bestellung jetzt seit ein paar Tagen und wir würden gern wissen, wie du sie findest. Es dauert eine Minute: Wähle deine Sterne und erzähl uns, wie es läuft.",
+        "Deine Bewertung hilft anderen bei der Wahl ihres Seils und uns, besser zu werden.",
       ],
       after: [
-        "Ist etwas schiefgelaufen? Sag es uns auch, dann bringen wir es in Ordnung.",
+        "Ist etwas schiefgelaufen? Antworte auf diese E-Mail, dann bringen wir es in Ordnung.",
       ],
       cta: "Meine Meinung schreiben",
     },
@@ -315,7 +315,7 @@ export const de: FlowCopy = {
       title: "Hilfst du uns kurz?",
       body: [
         "Wir sind eine kleine Marke, und am meisten hilft uns zu wissen, wie du mit deinem Seil zurechtkommst: was dir gefällt, was du ändern würdest und wofür du es nutzt.",
-        "Eine Zeile reicht. Wir lesen alles.",
+        "Ein paar Sätze reichen. Wir veröffentlichen sie unverändert auf der Website, ob gut oder schlecht.",
       ],
       cta: "Meine Meinung schreiben",
     },

@@ -18,7 +18,6 @@ export const en: FlowCopy = {
     beadedText: "Weight and rhythm. For learning and freestyle.",
     pvc: "PVC ropes",
     pvcText: "Light and fast. For double unders and training.",
-    reviewSubject: "My review of my jump rope",
     reason: "You're getting this email because you signed up at paatjumps.com.",
     reasonStock:
       "You're getting this email because you asked us for a stock alert at paatjumps.com.",
@@ -299,9 +298,10 @@ export const en: FlowCopy = {
       preheader: "Tell us in a minute.",
       title: "How's your rope?",
       body: [
-        "You've had your order for a few days and we'd like to know what you think. Reply to this email with whatever you want to tell us, even just one line. It helps us improve.",
+        "You've had your order for a few days and we'd like to know what you think. It takes a minute: pick your stars and tell us how it's going.",
+        "Your review helps other people choose their rope, and helps us improve.",
       ],
-      after: ["Something went wrong? Tell us that too and we'll fix it."],
+      after: ["Something went wrong? Reply to this email and we'll fix it."],
       cta: "Write my review",
     },
     review_2: {
@@ -310,7 +310,7 @@ export const en: FlowCopy = {
       title: "Can you give us a hand?",
       body: [
         "We're a small brand, and what helps us most is knowing how you're getting on with what you bought: what you like, what you'd change and what you use it for.",
-        "One line is enough. We read everything.",
+        "A couple of sentences is enough. We publish it on the site as it is, good or bad.",
       ],
       cta: "Write my review",
     },

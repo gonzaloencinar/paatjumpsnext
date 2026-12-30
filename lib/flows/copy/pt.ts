@@ -17,7 +17,6 @@ export const pt: FlowCopy = {
     beadedText: "Peso e ritmo. Para aprender e para freestyle.",
     pvc: "Cordas de PVC",
     pvcText: "Leves e rápidas. Para saltos duplos e para treinar.",
-    reviewSubject: "A minha opinião sobre a minha corda",
     reason: "Recebes este email porque te subscreveste em paatjumps.com.",
     reasonStock:
       "Recebes este email porque nos pediste um aviso de stock em paatjumps.com.",
@@ -300,9 +299,10 @@ export const pt: FlowCopy = {
       preheader: "Conta-nos num minuto.",
       title: "Que tal a tua corda?",
       body: [
-        "Já tens a tua encomenda há uns dias e gostávamos de saber o que achas. Responde a este email com o que quiseres contar, nem que seja uma linha. Ajuda-nos a melhorar.",
+        "Já tens a tua encomenda há uns dias e gostávamos de saber o que achas. É um minuto: escolhe as estrelas e conta-nos como está a correr.",
+        "A tua opinião ajuda outras pessoas a escolher a corda delas, e a nós a melhorar.",
       ],
-      after: ["Alguma coisa correu mal? Diz-nos também e resolvemos."],
+      after: ["Alguma coisa correu mal? Responde a este email e resolvemos."],
       cta: "Escrever a minha opinião",
     },
     review_2: {
@@ -311,7 +311,7 @@ export const pt: FlowCopy = {
       title: "Dás-nos uma ajuda?",
       body: [
         "Somos uma marca pequena e o que mais nos ajuda é saber como te estás a dar com o que compraste: do que gostas, o que mudavas e para que a usas.",
-        "Uma linha chega. Lemos tudo.",
+        "Duas frases chegam. Publicamo-la no site tal como está, seja boa ou má.",
       ],
       cta: "Escrever a minha opinião",
     },

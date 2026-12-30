@@ -12,6 +12,8 @@ export function VisitTracker({ handle = null }: { handle?: string | null }) {
   useEffect(() => {
     try {
       if (!document.documentElement.dataset.known) return;
+      // Viene de un email a dejar su opinión, no a comprar.
+      if (window.location.pathname.endsWith("/resenas")) return;
       const key = `pj_seen:${locale}:${handle ?? ""}`;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");

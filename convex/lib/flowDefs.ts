@@ -195,7 +195,7 @@ export const FLOWS: Record<FlowKey, FlowDef> = {
   review: {
     name: "Reseñas",
     trigger: "Dos semanas después de un pedido ya enviado",
-    exit: "El pedido se cancela o se reembolsa",
+    exit: "Escribe una reseña, o el pedido se cancela o se reembolsa",
     exitOnOrder: false,
     cap: false,
     steps: [

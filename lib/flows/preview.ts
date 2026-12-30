@@ -18,7 +18,11 @@ export async function previewFlowEmail(email: FlowEmailId, locale: Locale) {
     ...catalog,
     baseUrl: CRM.baseUrl,
     offer: { code: offer.code, percentage: offer.percentage },
-    items: items.map((item) => ({ ...item, quantity: 1 })),
+    items: items.map((item) =>
+      email.startsWith("review")
+        ? { ...item, price: null }
+        : { ...item, quantity: 1 },
+    ),
     total: {
       amount: items.reduce((sum, item) => sum + (item.price ?? 0), 0),
       currency: "EUR",
