@@ -12,10 +12,12 @@
 
 - Solo funciona en `www.paatjumps.com`: ni en local ni en las previews.
 - `/resenas` no se mide, porque su enlace lleva la firma del pedido en la URL.
-- Los ids de producto son los de `/feeds/google.xml`, así que ese archivo sirve como catálogo de Meta.
+- El id de producto es el número de la variante, el mismo del catálogo de la app de Meta de Shopify (1781540736875778). No es el de `/feeds/google.xml`.
 - Carga sin pedir consentimiento: la tienda no tiene aviso de cookies (decisión de Gonzalo, 30-dic-2026).
 
 ## Compra (Shopify)
+
+En la app de Meta de Shopify, dejar desactivado el uso compartido de datos de clientes (el catálogo sí se usa): si no, algunas compras saldrían dos veces. Por sí sola no mide España, porque Shopify le exige un consentimiento que la tienda no pide.
 
 El checkout es de Shopify y la web no llega hasta él. En Shopify: Configuración → Eventos de clientes → Añadir píxel personalizado, nombre «Meta Purchase», permiso «No obligatorio», pegar esto, Guardar y Conectar:
 
@@ -36,7 +38,7 @@ analytics.subscribe("checkout_completed", async (event) => {
   const contents = checkout.lineItems
     .filter((line) => line.variant)
     .map((line) => ({
-      id: `shopify_ES_${numericId(line.variant.product.id)}_${numericId(line.variant.id)}`,
+      id: numericId(line.variant.id),
       quantity: line.quantity,
       item_price: line.variant.price.amount,
     }));

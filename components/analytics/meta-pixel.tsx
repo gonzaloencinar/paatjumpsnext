@@ -36,7 +36,7 @@ export function MetaViewContent({
     last.current = productId;
     trackMeta("ViewContent", {
       content_name: title,
-      ...metaItems([{ productId, variantId, quantity: 1, price }], currency),
+      ...metaItems([{ variantId, quantity: 1, price }], currency),
     });
   }, [productId, variantId, title, price, currency]);
   return null;

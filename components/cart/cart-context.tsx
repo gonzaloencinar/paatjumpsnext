@@ -217,7 +217,6 @@ export function useCart() {
     updateOptimisticCart({ type: "ADD_ITEM", payload: { variant, product } });
     trackMetaAddToCart(
       {
-        productId: product.id,
         variantId: variant.id,
         quantity: 1,
         price: Number(variant.price.amount),

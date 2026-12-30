@@ -356,7 +356,6 @@ export default function CartModal() {
                         num_items: cart.totalQuantity,
                         ...metaItems(
                           cart.lines.map((line) => ({
-                            productId: line.merchandise.product.id,
                             variantId: line.merchandise.id,
                             quantity: line.quantity,
                             price:

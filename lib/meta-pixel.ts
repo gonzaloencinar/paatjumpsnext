@@ -1,5 +1,3 @@
-import { feedItemId } from "lib/merchant";
-
 // Píxel de Meta «Web Paat Jumps» (docs/meta-pixel.md). Es distinto del de
 // FitComba, que vive en la misma cuenta. La compra no se mide aquí sino en el
 // checkout de Shopify, con el píxel personalizado de ese mismo documento.
@@ -68,17 +66,16 @@ export function trackMeta(event: string, data?: Record<string, unknown>) {
 }
 
 export type MetaItem = {
-  productId: string;
   variantId: string;
   quantity: number;
   price: number; // por unidad
 };
 
-// Los ids son los del archivo de productos (lib/merchant.ts), para poder usar
-// ese mismo archivo como catálogo en Meta.
+// El id es el número de la variante, el mismo que usa el catálogo que crea la
+// app de Meta de Shopify. No es el de Google (lib/merchant.ts).
 export function metaItems(items: MetaItem[], currency: string, value?: number) {
   const contents = items.map((item) => ({
-    id: feedItemId(item.productId, item.variantId),
+    id: item.variantId.split("/").pop() ?? item.variantId,
     quantity: item.quantity,
     item_price: item.price,
   }));
