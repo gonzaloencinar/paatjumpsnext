@@ -1,6 +1,7 @@
 import { Carousel } from "components/carousel";
 import Footer from "components/layout/footer";
 import { Hero } from "components/layout/hero";
+import { Authority } from "components/product/authority";
 import { isLocale } from "lib/i18n/config";
 import { getDictionary } from "lib/i18n/dictionaries";
 import { homePath, languageAlternates } from "lib/i18n/routes";
@@ -41,6 +42,9 @@ export default async function HomePage(props: {
   return (
     <>
       <Hero locale={locale} />
+      <div className="mx-auto max-w-(--breakpoint-2xl) px-1.5 md:px-2.5 lg:px-6">
+        <Authority locale={locale} stats={false} />
+      </div>
       <Carousel locale={locale} />
       <Footer locale={locale} />
     </>
