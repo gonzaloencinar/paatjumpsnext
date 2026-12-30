@@ -1,5 +1,6 @@
 import { api } from "@/convex/_generated/api";
 import { convexMutation, convexQuery } from "@/lib/convex/server";
+import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
 
 // Segmentación por facetas cerradas (plan §16.2): cada faceta responde a una
 // pregunta de negocio sobre `contacts` (campos derivados mantenidos por los
@@ -24,6 +25,7 @@ export type SegmentFacets = {
   vip_min?: number; // € de gasto acumulado para contar como VIP
   actividad?: "activos" | "dormidos";
   fuente?: string;
+  idioma?: Locale;
   alta_dias?: number;
   tag?: string;
   codigo?: string; // compró usando este código de descuento
@@ -77,6 +79,9 @@ export function parseFacets(segment: Json | null | undefined): SegmentFacets {
   if (typeof raw.fuente === "string" && raw.fuente.trim()) {
     facets.fuente = raw.fuente.trim();
   }
+  if (typeof raw.idioma === "string" && isLocale(raw.idioma)) {
+    facets.idioma = raw.idioma;
+  }
   if (typeof raw.alta_dias === "number" && raw.alta_dias > 0) {
     facets.alta_dias = raw.alta_dias;
   }
@@ -111,6 +116,7 @@ export function describeFacets(facets: SegmentFacets) {
     parts.push(`dormidos >${ACTIVITY_DAYS} d`);
   }
   if (facets.fuente) parts.push(`fuente ${facets.fuente}`);
+  if (facets.idioma) parts.push(`idioma ${facets.idioma}`);
   if (facets.alta_dias) parts.push(`alta ≤${facets.alta_dias} d`);
   if (facets.tag) parts.push(`tag ${facets.tag}`);
   if (facets.codigo) parts.push(`código ${facets.codigo}`);
@@ -130,6 +136,7 @@ export type SegmentContactRow = {
   id: string;
   email: string;
   firstName: string | null;
+  locale: string | null;
   status: string;
   source: string | null;
   tags: string[];
@@ -180,13 +187,18 @@ export function contactMatchesFacets(
   }
 
   const activitySince = now - ACTIVITY_DAYS * 86_400_000;
-  const opened = contact.lastOpenAt !== null && contact.lastOpenAt >= activitySince;
+  const opened =
+    contact.lastOpenAt !== null && contact.lastOpenAt >= activitySince;
   const clicked =
     contact.lastClickAt !== null && contact.lastClickAt >= activitySince;
   if (facets.actividad === "activos" && !opened && !clicked) return false;
   if (facets.actividad === "dormidos" && (opened || clicked)) return false;
 
   if (facets.fuente && contact.source !== facets.fuente) return false;
+  // Sin idioma guardado = español (los contactos de antes de guardarlo)
+  if (facets.idioma && (contact.locale ?? defaultLocale) !== facets.idioma) {
+    return false;
+  }
   if (
     facets.alta_dias &&
     contact.createdAt < now - facets.alta_dias * 86_400_000
@@ -221,8 +233,7 @@ async function getSegmentAudience(facets: SegmentFacets) {
   ]);
   return contacts.filter(
     (contact) =>
-      contact.status === "subscribed" &&
-      contactMatchesFacets(contact, context),
+      contact.status === "subscribed" && contactMatchesFacets(contact, context),
   );
 }
 

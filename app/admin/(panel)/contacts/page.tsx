@@ -27,7 +27,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDate, formatMoney } from "@/lib/crm/format";
+import {
+  CONTACT_SOURCE,
+  formatDate,
+  formatMoney,
+  LOCALE_LABEL,
+} from "@/lib/crm/format";
 import { listContacts } from "@/lib/crm/queries";
 
 export const metadata = { title: "Contactos" };
@@ -44,6 +49,7 @@ export default async function ContactsPage({
     tipo?: string;
     actividad?: string;
     fuente?: string;
+    idioma?: string;
     alta?: string;
     tag?: string;
   }>;
@@ -56,6 +62,7 @@ export default async function ContactsPage({
     tipo: sp.tipo,
     actividad: sp.actividad,
     fuente: sp.fuente,
+    idioma: sp.idioma,
     alta_dias: Number(sp.alta) || undefined,
     tag: sp.tag,
   });
@@ -66,6 +73,7 @@ export default async function ContactsPage({
       sp.tipo ||
       sp.actividad ||
       sp.fuente ||
+      sp.idioma ||
       sp.alta ||
       sp.tag,
   );
@@ -78,6 +86,7 @@ export default async function ContactsPage({
       "tipo",
       "actividad",
       "fuente",
+      "idioma",
       "alta",
       "tag",
     ] as const) {
@@ -111,7 +120,7 @@ export default async function ContactsPage({
               <EmptyDescription>
                 {filtering
                   ? "Prueba con otra búsqueda u otro estado."
-                  : "La barra de captación del lanzamiento llenará esta lista; mientras tanto puedes añadir contactos a mano."}
+                  : "El pop-up del 10% llenará esta lista; mientras tanto puedes añadir contactos a mano."}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -173,7 +182,14 @@ export default async function ContactsPage({
                         <ContactStatusBadge status={contact.status} />
                       </TableCell>
                       <TableCell className="hidden text-muted-foreground md:table-cell">
-                        {contact.source ?? "—"}
+                        {contact.source
+                          ? (CONTACT_SOURCE[contact.source] ?? contact.source)
+                          : "—"}
+                        {contact.locale ? (
+                          <span className="block text-xs">
+                            {LOCALE_LABEL[contact.locale]}
+                          </span>
+                        ) : null}
                       </TableCell>
                       <TableCell className="hidden text-muted-foreground tabular-nums lg:table-cell">
                         {contact.orders_count > 0

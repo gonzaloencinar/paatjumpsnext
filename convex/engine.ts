@@ -1,20 +1,17 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { assertServerKey } from "./lib/server";
-import { isEffectiveStep } from "./lib/crm";
 
-// Primitivas de datos de los motores del CRM (lib/crm/campaign-engine.ts y
-// lib/crm/automation-engine.ts). Los RPC legacy con FOR UPDATE SKIP LOCKED
+// Primitivas de datos del motor de campañas (lib/crm/campaign-engine.ts; el de
+// los flujos automáticos está en convex/flows.ts). Los RPC legacy con FOR UPDATE SKIP LOCKED
 // se vuelven mutations transaccionales normales: en Convex cada mutation es
 // una transacción serializable, así que dos ticks solapados del cron no se
-// pisan — el "lote reclamado" queda sellado (claimedAt / nextRunAt adelantado)
+// pisan — el "lote reclamado" queda sellado (claimedAt)
 // antes de que el siguiente tick pueda leerlo. El envío real por Resend ocurre
 // fuera (en la lib), con Idempotency-Key determinista: repetir un claim
 // rescatado tras un crash no duplica emails.
 
 const CLAIM_LEASE_MS = 15 * 60_000; // rescate de claims colgados (crash a mitad de tick)
-
-const nullableNumber = v.union(v.number(), v.null());
 
 // ─────────────────────────── campañas ───────────────────────────
 
@@ -117,7 +114,11 @@ export const markRecipient = mutation({
   args: {
     serverKey: v.string(),
     id: v.string(),
-    status: v.union(v.literal("sent"), v.literal("failed"), v.literal("skipped")),
+    status: v.union(
+      v.literal("sent"),
+      v.literal("failed"),
+      v.literal("skipped"),
+    ),
     emailSendId: v.optional(v.string()),
   },
   handler: async (ctx, { serverKey, id, status, emailSendId }) => {
@@ -167,143 +168,5 @@ export const finalizeCampaignIfDone = mutation({
       });
     }
     return true;
-  },
-});
-
-// ─────────────────────────── automatizaciones ───────────────────────────
-
-// claim_due_enrollments: adelanta nextRunAt +15 min de las inscripciones
-// vencidas de automatizaciones enabled y devuelve las filas con todo lo que
-// el runner necesita (automatización, pasos, contacto y checkout) — una sola
-// transacción en vez del RPC + 4 selects del legacy.
-export const claimDueEnrollments = mutation({
-  args: { serverKey: v.string(), limit: v.number() },
-  handler: async (ctx, { serverKey, limit }) => {
-    assertServerKey(serverKey);
-    if (limit <= 0) return [];
-    const now = Date.now();
-
-    const candidates = await ctx.db
-      .query("automation_enrollments")
-      .withIndex("by_status_and_next_run_at", (q) =>
-        q.eq("status", "active").lte("nextRunAt", now),
-      )
-      .take(500);
-
-    const automationCache = new Map<
-      string,
-      { doc: { _id: unknown; name: string; enabled: boolean } | null }
-    >();
-    const out = [];
-    for (const enrollment of candidates) {
-      // nextRunAt undefined queda fuera (lte lo incluiría como "menor")
-      if (enrollment.nextRunAt === undefined) continue;
-      if (out.length >= limit) break;
-
-      const key = enrollment.automationId as string;
-      let cached = automationCache.get(key);
-      if (!cached) {
-        cached = { doc: await ctx.db.get("automations", enrollment.automationId) };
-        automationCache.set(key, cached);
-      }
-      const automation = cached.doc;
-      if (!automation || !automation.enabled) continue;
-
-      // Lease de 15 min: el siguiente tick no la re-reclama; un crash reintenta solo
-      await ctx.db.patch("automation_enrollments", enrollment._id, {
-        nextRunAt: now + CLAIM_LEASE_MS,
-      });
-
-      const steps = await ctx.db
-        .query("automation_steps")
-        .withIndex("by_automation_and_position", (q) =>
-          q.eq("automationId", enrollment.automationId),
-        )
-        .take(200);
-
-      const contact = await ctx.db.get("contacts", enrollment.contactId);
-      const checkout = enrollment.checkoutId
-        ? await ctx.db.get("checkouts", enrollment.checkoutId)
-        : null;
-
-      out.push({
-        id: enrollment._id as string,
-        step: enrollment.step,
-        automationId: enrollment.automationId as string,
-        automationName: automation.name,
-        hasCheckout: enrollment.checkoutId !== undefined,
-        steps: steps.map((s) => ({
-          id: s._id as string,
-          position: s.position,
-          delayMinutes: s.delayMinutes,
-          subject: s.subject ?? null,
-          preheader: s.preheader ?? null,
-          bodyHtml: s.bodyHtml ?? null,
-          enabled: s.enabled,
-          effective: isEffectiveStep(s),
-        })),
-        contact: contact
-          ? {
-              id: contact._id as string,
-              email: contact.email,
-              firstName: contact.firstName ?? null,
-              status: contact.status as string,
-            }
-          : null,
-        checkout: checkout
-          ? {
-              id: checkout._id as string,
-              checkoutId: checkout.checkoutId, // id legacy de Shopify (negativo = sintético)
-              status: checkout.status as string,
-              recoveryUrl: checkout.recoveryUrl ?? null,
-              lineItems: checkout.lineItems ?? null,
-              totalPrice: checkout.totalPrice ?? null,
-              currency: checkout.currency ?? null,
-            }
-          : null,
-      });
-    }
-    return out;
-  },
-});
-
-// Avance/cierre de una inscripción. Convención de patch del proyecto:
-// clave ausente no toca el campo, null lo borra.
-export const updateEnrollment = mutation({
-  args: {
-    serverKey: v.string(),
-    id: v.string(),
-    status: v.optional(
-      v.union(v.literal("active"), v.literal("completed"), v.literal("canceled")),
-    ),
-    step: v.optional(v.number()),
-    nextRunAt: v.optional(nullableNumber),
-  },
-  handler: async (ctx, { serverKey, id, status, step, nextRunAt }) => {
-    assertServerKey(serverKey);
-    const enrollmentId = ctx.db.normalizeId("automation_enrollments", id);
-    if (!enrollmentId) return null;
-    const doc = await ctx.db.get("automation_enrollments", enrollmentId);
-    if (!doc) return null;
-    await ctx.db.patch("automation_enrollments", enrollmentId, {
-      ...(status !== undefined ? { status } : {}),
-      ...(step !== undefined ? { step } : {}),
-      ...(nextRunAt !== undefined ? { nextRunAt: nextRunAt ?? undefined } : {}),
-    });
-    return null;
-  },
-});
-
-// Primer email de recuperación enviado → sella recovery_sent_at (base de la
-// métrica "recuperados"); solo la primera vez (.is null del legacy)
-export const sealRecoverySent = mutation({
-  args: { serverKey: v.string(), checkoutId: v.string() },
-  handler: async (ctx, { serverKey, checkoutId }) => {
-    assertServerKey(serverKey);
-    const id = ctx.db.normalizeId("checkouts", checkoutId);
-    const doc = id ? await ctx.db.get("checkouts", id) : null;
-    if (!id || !doc || doc.recoverySentAt !== undefined) return null;
-    await ctx.db.patch("checkouts", id, { recoverySentAt: Date.now() });
-    return null;
   },
 });

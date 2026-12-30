@@ -31,10 +31,10 @@ export function verifyEmailToken(
   );
 }
 
-export function unsubscribeUrl(email: string) {
+export function unsubscribeUrl(email: string, locale?: string) {
   const normalized = email.trim().toLowerCase();
   const encoded = Buffer.from(normalized).toString("base64url");
-  return `${CRM.baseUrl}/api/unsubscribe?e=${encoded}&t=${signEmailToken("unsub", normalized)}`;
+  return `${CRM.baseUrl}/api/unsubscribe?e=${encoded}&t=${signEmailToken("unsub", normalized)}${locale ? `&l=${locale}` : ""}`;
 }
 
 // Token de identidad (?pj= en enlaces de emails / cookie pj_contact): quién

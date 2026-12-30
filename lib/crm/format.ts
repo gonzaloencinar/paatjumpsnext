@@ -3,8 +3,6 @@ import type { Tables } from "@/lib/crm/db-types";
 export type Contact = Tables<"contacts">;
 export type Customer = Tables<"customers">;
 export type Campaign = Tables<"campaigns">;
-export type Automation = Tables<"automations">;
-export type AutomationStep = Tables<"automation_steps">;
 export type Suppression = Tables<"suppressions">;
 export type EmailSend = Tables<"email_sends">;
 export type DiscountCode = Tables<"discount_codes">;
@@ -115,18 +113,24 @@ export const EMAIL_SEND_STATUS: Record<
   failed: { label: "Fallido", badge: "destructive" },
 };
 
-// Triggers de automatización (§16.4). Los marcados Fase 2 existen en el
-// esquema pero aún no se procesan (checkout_abandoned ya es operativo: lo
-// inscriben los webhooks de checkouts desde la Fase 2).
-export const AUTOMATION_TRIGGER: Record<
-  string,
-  { label: string; phase2?: boolean }
-> = {
-  signup: { label: "Al suscribirse" },
-  manual: { label: "Manual" },
-  checkout_abandoned: { label: "Checkout abandonado" },
-  order_placed: { label: "Tras comprar", phase2: true },
-  winback: { label: "Winback", phase2: true },
+// De dónde salió el contacto (contacts.source)
+export const CONTACT_SOURCE: Record<string, string> = {
+  popup: "Pop-up del 10%",
+  sticky_bar: "Barra de captación (antigua)",
+  checkout: "Checkout",
+  import: "Importación",
+  manual: "Manual",
+};
+
+// Idiomas de la tienda, para el panel
+export const LOCALE_LABEL: Record<string, string> = {
+  es: "Español",
+  en: "Inglés",
+  it: "Italiano",
+  pt: "Portugués",
+  fr: "Francés",
+  nl: "Holandés",
+  de: "Alemán",
 };
 
 // 4320 → "3 días", 90 → "1,5 h", 30 → "30 min"
@@ -152,6 +156,7 @@ export const SUPPRESSION_REASON: Record<string, string> = {
 
 export const EVENT_TYPE_LABEL: Record<string, string> = {
   signup: "Alta de contacto",
+  phone_added: "Teléfono añadido",
   status_changed: "Cambio de estado",
   contact_updated: "Datos editados",
   cart_created: "Carrito creado",

@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CONTACT_STATUS } from "@/lib/crm/format";
+import { CONTACT_SOURCE, CONTACT_STATUS, LOCALE_LABEL } from "@/lib/crm/format";
 import { ACTIVITY_DAYS, type SegmentFacets } from "@/lib/crm/segments";
 
 export function ContactsToolbar() {
@@ -29,6 +29,7 @@ export function ContactsToolbar() {
   const tipo = searchParams.get("tipo") ?? "all";
   const actividad = searchParams.get("actividad") ?? "all";
   const fuente = searchParams.get("fuente") ?? "all";
+  const idioma = searchParams.get("idioma") ?? "all";
   const alta = searchParams.get("alta") ?? "all";
   const tag = searchParams.get("tag") ?? "";
 
@@ -53,6 +54,9 @@ export function ContactsToolbar() {
       facets.actividad = actividad;
     }
     if (fuente !== "all") facets.fuente = fuente;
+    if (idioma in LOCALE_LABEL) {
+      facets.idioma = idioma as SegmentFacets["idioma"];
+    }
     if (alta !== "all") facets.alta_dias = Number(alta);
     if (tag) facets.tag = tag;
     startTransition(async () => {
@@ -148,10 +152,30 @@ export function ContactsToolbar() {
         <SelectContent>
           <SelectGroup>
             <SelectItem value="all">Todas las fuentes</SelectItem>
-            <SelectItem value="sticky_bar">Barra de captación</SelectItem>
-            <SelectItem value="checkout">Checkout</SelectItem>
-            <SelectItem value="import">Importación</SelectItem>
-            <SelectItem value="manual">Manual</SelectItem>
+            {Object.entries(CONTACT_SOURCE).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+
+      <Select
+        value={idioma}
+        onValueChange={(value) => apply({ idioma: String(value ?? "all") })}
+      >
+        <SelectTrigger className="w-40" aria-label="Filtrar por idioma">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            <SelectItem value="all">Todos los idiomas</SelectItem>
+            {Object.entries(LOCALE_LABEL).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
           </SelectGroup>
         </SelectContent>
       </Select>

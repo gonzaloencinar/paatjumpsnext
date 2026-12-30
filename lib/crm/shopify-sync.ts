@@ -106,6 +106,7 @@ type GqlOrder = {
   displayFinancialStatus: string | null;
   displayFulfillmentStatus: string | null;
   sourceName: string | null;
+  customerLocale: string | null;
   currencyCode: string | null;
   currentSubtotalPriceSet: { shopMoney: { amount: string } } | null;
   currentTotalPriceSet: { shopMoney: { amount: string } } | null;
@@ -164,6 +165,7 @@ const ORDERS_QUERY = /* GraphQL */ `
         displayFinancialStatus
         displayFulfillmentStatus
         sourceName
+        customerLocale
         currencyCode
         currentSubtotalPriceSet {
           shopMoney {
@@ -327,9 +329,7 @@ function mapOrder(order: GqlOrder, contactId: string | null): SyncedOrderRow {
     // El lookup usa la misma fuente que el webhook (contacts por email),
     // así que null aquí = null allí.
     contactId,
-    customerId: order.customer
-      ? Number(order.customer.legacyResourceId)
-      : null,
+    customerId: order.customer ? Number(order.customer.legacyResourceId) : null,
     email,
     totalPrice: money(order.currentTotalPriceSet),
     subtotalPrice: money(order.currentSubtotalPriceSet),
@@ -360,10 +360,8 @@ function mapOrder(order: GqlOrder, contactId: string | null): SyncedOrderRow {
       ...(isUpsellLine(item) ? { upsell: true } : {}),
     })),
     upsellRevenue: upsellRevenue(order),
-    utmSource:
-      attr("utm_source") ?? journeyLast?.utmParameters?.source ?? null,
-    utmMedium:
-      attr("utm_medium") ?? journeyLast?.utmParameters?.medium ?? null,
+    utmSource: attr("utm_source") ?? journeyLast?.utmParameters?.source ?? null,
+    utmMedium: attr("utm_medium") ?? journeyLast?.utmParameters?.medium ?? null,
     utmCampaign:
       attr("utm_campaign") ?? journeyLast?.utmParameters?.campaign ?? null,
     utmTerm: attr("utm_term") ?? journeyLast?.utmParameters?.term ?? null,
@@ -387,6 +385,7 @@ function mapOrder(order: GqlOrder, contactId: string | null): SyncedOrderRow {
     createdAt: isoToMs(order.createdAt) ?? Date.now(),
     processedAt: isoToMs(order.processedAt),
     syncedAt: Date.now(),
+    customerLocale: order.customerLocale,
   };
 }
 

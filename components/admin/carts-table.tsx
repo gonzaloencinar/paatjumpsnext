@@ -85,7 +85,7 @@ export function CartsTable({ carts }: { carts: Cart[] }) {
               };
               const summary = itemsSummary(lineItemsOf(cart));
               const sends = sortedSends(cart);
-              const enrollment = cart.automation_enrollments.find(
+              const enrollment = cart.flow_enrollments.find(
                 (e) => e.status === "active",
               );
               return (
@@ -235,9 +235,7 @@ function CartDetail({ cart }: { cart: Cart }) {
     itemsTotal > 0 &&
     Math.abs(itemsTotal - cart.total_price) >= 0.01;
   const sends = sortedSends(cart);
-  const enrollment = cart.automation_enrollments.find(
-    (e) => e.status === "active",
-  );
+  const enrollment = cart.flow_enrollments.find((e) => e.status === "active");
 
   return (
     <>

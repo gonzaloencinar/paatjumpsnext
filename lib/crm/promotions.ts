@@ -11,21 +11,6 @@ export const PROMOTIONS_TAG = "promotions";
 // docs a la forma legacy (snake_case, ISO, null) que espera el storefront.
 // Regla: las queries de Convex no leen el reloj, `now` viaja como argumento.
 
-// Promo general vigente (activa y dentro de fechas). Sin cache: la usa
-// /api/subscribe para decidir qué código va en la bienvenida.
-export async function getActiveGeneralPromotion() {
-  const promo = await convexQuery(api.promotions.activeGeneral, {
-    now: Date.now(),
-  });
-  if (!promo) return null;
-  return {
-    id: promo._id,
-    code: promo.code,
-    percentage: promo.percentage,
-    ends_at: msToIso(promo.endsAt ?? undefined),
-  };
-}
-
 // Datos de la promo con este código (tipo + fecha de fin), para: (1) caducar la
 // cookie pj_discount cuando termina la promo y (2) decidir si ocultamos la barra
 // sticky (afiliado → no pisamos su comisión). null si el código no existe.

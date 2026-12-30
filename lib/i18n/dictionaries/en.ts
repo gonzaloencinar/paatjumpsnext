@@ -236,21 +236,43 @@ export const en: Dictionary = {
     description:
       "Handmade jump ropes for athletes. Explore the collection and find yours.",
   },
-  announcement: {
-    ariaLabel: "Launch offer",
-    success:
-      "Done — check your inbox, your −{percentage}% code is on its way. 📬",
-    successResent:
-      "That email was already subscribed — we've resent your code in case it landed in spam. 📬",
-    onFirstOrder: "off your first order",
+  popup: {
+    bar: "{percentage}% off your first order",
+    barCta: "Get my code",
+    title: "{percentage}% off",
+    subtitle: "your first order",
+    body: "Leave us your email and we'll send you the code right now.",
     emailPlaceholder: "you@email.com",
     yourEmail: "Your email",
+    submit: "Get my {percentage}% off",
     sending: "Sending…",
-    wantMyCode: "Get my code",
-    invalidEmail: "That email doesn't look valid.",
-    rateLimited: "Too many attempts, try again in a bit.",
-    genericError: "We couldn't complete the signup. Please try again.",
-    closeBar: "Close offer bar",
+    decline: "I'd rather pay full price",
+    legal:
+      "By signing up you agree to receive emails from Paat Jumps with news and offers. You can unsubscribe whenever you like.",
+    privacy: "Privacy policy",
+    phoneTitle: "One last step",
+    phoneBody:
+      "Your code is already on its way to your email. If you leave us your phone number too, we'll let you know early about offers and new ropes.",
+    yourPhone: "Your phone number",
+    phoneSubmit: "Save my number",
+    phoneSkip: "Not now",
+    phoneLegal:
+      "By saving it you agree to receive marketing messages from Paat Jumps on this number, including on WhatsApp. You can ask us to stop at any time.",
+    doneTitle: "Check your email",
+    doneBody:
+      "Your code is on its way to {email}. If you can't see it in a couple of minutes, check Promotions or Spam.",
+    keepShopping: "Keep shopping",
+    invalidEmail: "That email doesn't look right.",
+    invalidPhone:
+      "That number doesn't look right. Try adding the country code, for example +44.",
+    rateLimited: "Too many attempts, try again in a while.",
+    genericError: "We couldn't save it. Please try again.",
+  },
+  stockAlert: {
+    title: "Want to know when it's back?",
+    body: "Leave us your email and we'll write as soon as it's available again. Just that one email.",
+    submit: "Let me know",
+    done: "Done. We'll write as soon as it's back.",
   },
   shippingBar: {
     ariaLabel: "Free shipping",

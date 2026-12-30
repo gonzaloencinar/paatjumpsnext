@@ -64,14 +64,14 @@ export const collect = internalQuery({
       });
     }
 
-    // Contactos del CRM: la barra de descuento (sticky_bar) y quien aceptó
+    // Contactos del CRM: el descuento de bienvenida (pop-up; antes sticky_bar) y quien aceptó
     // marketing en el checkout (si además compró, ya viene arriba).
     for (const c of await ctx.db.query("contacts").take(SCAN)) {
       leads.push({
         email: c.email,
         ...(c.firstName ? { name: c.firstName } : {}),
         source:
-          c.source === "sticky_bar"
+          c.source === "popup" || c.source === "sticky_bar"
             ? "paatjumps_descuento"
             : "paatjumps_newsletter",
         at: c.createdAt,

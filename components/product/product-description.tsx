@@ -1,10 +1,12 @@
 import Price from "components/price";
 import Prose from "components/prose";
+import { VisitTracker } from "components/analytics/visit-tracker";
+import { stockAlertsEnabled } from "lib/flows/offer";
 import { Product } from "lib/shopify/types";
 import { BuyBox } from "./buy-box";
 import { VariantSelector } from "./variant-selector";
 
-export function ProductDescription({ product }: { product: Product }) {
+export async function ProductDescription({ product }: { product: Product }) {
   return (
     <>
       <div className="mb-8 flex flex-col gap-5">
@@ -20,7 +22,8 @@ export function ProductDescription({ product }: { product: Product }) {
         </div>
       </div>
       <VariantSelector options={product.options} variants={product.variants} />
-      <BuyBox product={product} />
+      <BuyBox product={product} stockAlerts={await stockAlertsEnabled()} />
+      <VisitTracker handle={product.handle} />
       {product.descriptionHtml ? (
         <Prose
           className="mt-8 text-base leading-[1.6] dark:text-white/75"

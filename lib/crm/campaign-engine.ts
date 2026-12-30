@@ -39,38 +39,52 @@ export function mergeName(text: string, firstName: string | null) {
 // (además de la atribución por ventana de clic del webhook).
 const STORE_HOSTS = /(^|\.)paatjumps\.com$/i;
 
+const campaignSlug = (name: string) =>
+  name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-+|-+$)/g, "")
+    .slice(0, 60);
+
+export function tagStoreUrl(
+  href: string,
+  campaign: string,
+  identity: string | null,
+  content?: string,
+): string {
+  try {
+    const url = new URL(href);
+    const isStore =
+      STORE_HOSTS.test(url.hostname) || `https://${url.host}` === baseUrl;
+    if (!isStore) return href;
+    if (!url.searchParams.has("utm_source")) {
+      url.searchParams.set("utm_source", "crm");
+      url.searchParams.set("utm_medium", "email");
+      if (campaign) url.searchParams.set("utm_campaign", campaign);
+      if (content) url.searchParams.set("utm_content", content);
+    }
+    // ?pj= → cookie de identidad al aterrizar (proxy.ts): habilita los flujos
+    // de carrito, producto y navegación antes del checkout
+    if (identity) url.searchParams.set(IDENTITY_PARAM, identity);
+    return url.toString();
+  } catch {
+    return href; // href relativo o malformado: se deja tal cual
+  }
+}
+
 export function tagStoreLinks(
   html: string,
   campaignName: string,
   identityEmail?: string | null,
 ) {
-  const campaign = campaignName
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-+|-+$)/g, "")
-    .slice(0, 60);
+  const campaign = campaignSlug(campaignName);
   const identity = identityEmail ? identityToken(identityEmail) : null;
-  return html.replace(/href="([^"]+)"/gi, (match, href: string) => {
-    try {
-      const url = new URL(href);
-      const isStore =
-        STORE_HOSTS.test(url.hostname) || `https://${url.host}` === baseUrl;
-      if (!isStore) return match;
-      if (!url.searchParams.has("utm_source")) {
-        url.searchParams.set("utm_source", "crm");
-        url.searchParams.set("utm_medium", "email");
-        if (campaign) url.searchParams.set("utm_campaign", campaign);
-      }
-      // ?pj= → cookie de identidad al aterrizar (proxy.ts): habilita la
-      // recuperación de carritos que no llegan al checkout
-      if (identity) url.searchParams.set(IDENTITY_PARAM, identity);
-      return `href="${url.toString()}"`;
-    } catch {
-      return match; // href relativo o malformado: se deja tal cual
-    }
-  });
+  return html.replace(
+    /href="([^"]+)"/gi,
+    (_, href: string) => `href="${tagStoreUrl(href, campaign, identity)}"`,
+  );
 }
 
 export type CampaignTickSummary = {

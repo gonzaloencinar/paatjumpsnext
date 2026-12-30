@@ -4,14 +4,20 @@ import type { MutationCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { assertServerKey } from "./lib/server";
 import {
-  cancelActiveEnrollmentsForCheckout,
   checkoutByLegacyId,
   contactByEmail,
-  enrollCheckoutInCartRecovery,
   insertOrderPlacedEventUnique,
   markCheckoutConverted,
   recomputeContactOrders,
 } from "./lib/crm";
+import { toLocale } from "./lib/flowDefs";
+import {
+  enterFlow,
+  exitCheckoutFlows,
+  exitFlows,
+  onOrderPlaced,
+  saveLocale,
+} from "./lib/flows";
 
 // Escrituras de la sincronización Shopify → Convex (lib/crm/shopify-sync.ts)
 // y de los webhooks de Shopify (app/api/webhooks/shopify/route.ts). El parseo
@@ -128,6 +134,7 @@ const syncedOrderRow = v.object({
   createdAt: v.number(),
   processedAt: nullableNumber,
   syncedAt: v.number(),
+  customerLocale: nullableString,
 });
 
 type SyncedOrderRow = typeof syncedOrderRow.type;
@@ -202,6 +209,13 @@ export const upsertSyncedOrders = mutation({
         await ctx.db.patch("orders", existing._id, patch);
       } else {
         await ctx.db.insert("orders", { orderId: row.orderId, ...patch });
+      }
+      // Contactos de antes de guardar el idioma: el de su pedido.
+      if (patch.contactId && row.customerLocale) {
+        const contact = await ctx.db.get("contacts", patch.contactId);
+        if (contact && contact.locale === undefined) {
+          await saveLocale(ctx, contact, row.customerLocale);
+        }
       }
     }
     return rows.length;
@@ -306,6 +320,9 @@ export const upsertSyncedCustomers = mutation({
 
 // ───────────────────── webhook orders/create · orders/updated ─────────────────────
 
+// orders/updated llega también para pedidos de hace semanas: solo los recientes
+// cuentan como compra para los flujos.
+const FRESH_ORDER_MS = 3 * 86_400_000;
 const CLICK_WINDOW_MS = 5 * 86_400_000; // atribución por ventana de clic (§16.6)
 
 export const applyOrderWebhook = mutation({
@@ -358,6 +375,9 @@ export const applyOrderWebhook = mutation({
     shopifyReferringSite: nullableString,
     createdAt: v.number(),
     processedAt: nullableNumber,
+    customerLocale: nullableString,
+    customerFirstName: nullableString,
+    buyerAcceptsMarketing: nullableBoolean,
   },
   handler: async (ctx, args) => {
     assertServerKey(args.serverKey);
@@ -376,7 +396,13 @@ export const applyOrderWebhook = mutation({
       }
     }
 
-    const contact = args.email ? await contactByEmail(ctx, args.email) : null;
+    const fresh = args.createdAt > now - FRESH_ORDER_MS;
+    const contact = await contactFromShopify(ctx, {
+      ...args,
+      // Un orders/updated tardío no da de alta a nadie
+      buyerAcceptsMarketing: fresh && args.buyerAcceptsMarketing,
+    });
+    if (fresh) await saveLocale(ctx, contact, args.customerLocale);
 
     // Atribución por ventana de clic: último clic ≤5 días en una campaña
     let campaignId: Id<"campaigns"> | undefined;
@@ -463,11 +489,14 @@ export const applyOrderWebhook = mutation({
 
     if (contact) {
       await recomputeContactOrders(ctx, contact._id);
-      await insertOrderPlacedEventUnique(ctx, contact._id, {
+      const isNew = await insertOrderPlacedEventUnique(ctx, contact._id, {
         order_id: args.orderId,
         total: args.totalPriceRaw,
         discount_code: args.discountCode,
       });
+      if (isNew && fresh && !args.test && args.cancelledAt === null) {
+        await onOrderPlaced(ctx, contact._id, args.orderId);
+      }
     }
 
     const orderRef = { orderId: args.orderId, total: args.totalPriceRaw };
@@ -476,15 +505,27 @@ export const applyOrderWebhook = mutation({
     if (args.checkoutId !== null) {
       const checkout = await checkoutByLegacyId(ctx, args.checkoutId);
       if (checkout) {
-        await markCheckoutConverted(ctx, checkout, orderRef, contact?._id ?? null);
+        await markCheckoutConverted(
+          ctx,
+          checkout,
+          orderRef,
+          contact?._id ?? null,
+        );
       }
     } else if (args.checkoutToken) {
       const checkout = await ctx.db
         .query("checkouts")
-        .withIndex("by_token", (q) => q.eq("token", args.checkoutToken as string))
+        .withIndex("by_token", (q) =>
+          q.eq("token", args.checkoutToken as string),
+        )
         .first();
       if (checkout) {
-        await markCheckoutConverted(ctx, checkout, orderRef, contact?._id ?? null);
+        await markCheckoutConverted(
+          ctx,
+          checkout,
+          orderRef,
+          contact?._id ?? null,
+        );
       }
     }
 
@@ -505,39 +546,6 @@ export const applyOrderWebhook = mutation({
       }
     }
 
-    // Salida por compra (§16.4): automatizaciones signup con cancel_on_order
-    if (contact) {
-      const automations = await ctx.db.query("automations").take(200);
-      const cancelable = new Set(
-        automations
-          .filter(
-            (a) =>
-              a.trigger === "signup" &&
-              (a.config as { cancel_on_order?: boolean } | undefined)
-                ?.cancel_on_order,
-          )
-          .map((a) => a._id as string),
-      );
-      if (cancelable.size > 0) {
-        const enrollments = await ctx.db
-          .query("automation_enrollments")
-          .withIndex("by_contact", (q) => q.eq("contactId", contact._id))
-          .take(200);
-        for (const enrollment of enrollments) {
-          if (
-            enrollment.status === "active" &&
-            enrollment.checkoutId === undefined &&
-            cancelable.has(enrollment.automationId as string)
-          ) {
-            await ctx.db.patch("automation_enrollments", enrollment._id, {
-              status: "canceled",
-              nextRunAt: undefined,
-            });
-          }
-        }
-      }
-    }
-
     return null;
   },
 });
@@ -547,6 +555,51 @@ export const applyOrderWebhook = mutation({
 const CONSENT_CHECKOUT =
   "Aceptó marketing en el checkout de Shopify (buyer_accepts_marketing)";
 
+// Contacto de un checkout o pedido. Si no lo teníamos y aceptó marketing en el
+// checkout → alta como contacto (source 'checkout', §7.1/§11).
+async function contactFromShopify(
+  ctx: MutationCtx,
+  args: {
+    email: string | null;
+    customerFirstName: string | null;
+    customerLocale: string | null;
+    buyerAcceptsMarketing: boolean | null;
+  },
+) {
+  const email = args.email;
+  if (!email) return null;
+  const existing = await contactByEmail(ctx, email);
+  if (existing || !args.buyerAcceptsMarketing) return existing;
+  const suppressed = await ctx.db
+    .query("suppressions")
+    .withIndex("by_email", (q) => q.eq("email", email))
+    .first();
+  if (suppressed) return null;
+  const now = Date.now();
+  const contactId = await ctx.db.insert("contacts", {
+    email,
+    firstName: u(args.customerFirstName),
+    locale: toLocale(args.customerLocale) ?? undefined,
+    status: "subscribed",
+    source: "checkout",
+    consent: true,
+    consentText: CONSENT_CHECKOUT,
+    consentAt: now,
+    ordersCount: 0,
+    totalSpent: 0,
+    tags: [],
+    createdAt: now,
+    updatedAt: now,
+  });
+  await ctx.db.insert("events", {
+    contactId,
+    type: "signup",
+    payload: { source: "checkout" },
+    createdAt: now,
+  });
+  return await ctx.db.get("contacts", contactId);
+}
+
 export const applyCheckoutWebhook = mutation({
   args: {
     serverKey: v.string(),
@@ -555,6 +608,7 @@ export const applyCheckoutWebhook = mutation({
     cartToken: nullableString,
     email: nullableString, // ya en lowercase
     customerFirstName: nullableString,
+    customerLocale: nullableString,
     currency: nullableString,
     totalPrice: nullableNumber,
     lineItems: v.any(), // array ya recortado por la ruta
@@ -568,39 +622,8 @@ export const applyCheckoutWebhook = mutation({
     assertServerKey(args.serverKey);
     const now = Date.now();
 
-    let contact = args.email ? await contactByEmail(ctx, args.email) : null;
-
-    // Sin contacto pero con consentimiento de marketing en el checkout → alta
-    // como contacto (source 'checkout', §7.1/§11)
-    if (!contact && args.email && args.buyerAcceptsMarketing) {
-      const suppressed = await ctx.db
-        .query("suppressions")
-        .withIndex("by_email", (q) => q.eq("email", args.email as string))
-        .first();
-      if (!suppressed) {
-        const contactId = await ctx.db.insert("contacts", {
-          email: args.email,
-          firstName: u(args.customerFirstName),
-          status: "subscribed",
-          source: "checkout",
-          consent: true,
-          consentText: CONSENT_CHECKOUT,
-          consentAt: now,
-          ordersCount: 0,
-          totalSpent: 0,
-          tags: [],
-          createdAt: now,
-          updatedAt: now,
-        });
-        contact = await ctx.db.get("contacts", contactId);
-        await ctx.db.insert("events", {
-          contactId,
-          type: "signup",
-          payload: { source: "checkout" },
-          createdAt: now,
-        });
-      }
-    }
+    const contact = await contactFromShopify(ctx, args);
+    if (!args.completed) await saveLocale(ctx, contact, args.customerLocale);
 
     const lineItems = Array.isArray(args.lineItems) ? args.lineItems : [];
 
@@ -636,11 +659,10 @@ export const applyCheckoutWebhook = mutation({
     if (!checkout) return null;
 
     // ¿Este carrito venía trackeado del storefront (lib/crm/local-cart.ts)?
-    // El checkout real toma el relevo: si es el mismo contacto, su inscripción
-    // MIGRA al checkout real (la secuencia continúa donde estaba, sin duplicar
-    // emails); si es de otro contacto, se cancela. Sin contacto aún, el
-    // carrito local sigue siendo la mejor pista y no se toca.
-    if (args.cartToken) {
+    // El checkout real toma el relevo y el local se cierra. Si ya le habíamos
+    // escrito por el carrito, el checkout lo hereda (métrica "recuperados").
+    // Sin contacto aún, el carrito local sigue siendo la mejor pista.
+    if (args.cartToken && contact) {
       const locals = await ctx.db
         .query("checkouts")
         .withIndex("by_cart_token", (q) =>
@@ -650,41 +672,12 @@ export const applyCheckoutWebhook = mutation({
       const local = locals.find(
         (c) => c.origin === "storefront" && c._id !== checkout._id,
       );
-      if (local && contact) {
-        const localEnrollments = await ctx.db
-          .query("automation_enrollments")
-          .withIndex("by_checkout", (q) => q.eq("checkoutId", local._id))
-          .take(50);
-        const realEnrollments = await ctx.db
-          .query("automation_enrollments")
-          .withIndex("by_checkout", (q) => q.eq("checkoutId", checkout._id))
-          .take(50);
-        for (const enrollment of localEnrollments) {
-          if (enrollment.status !== "active") continue;
-          if (local.contactId !== contact._id) {
-            await ctx.db.patch("automation_enrollments", enrollment._id, {
-              status: "canceled",
-              nextRunAt: undefined,
-            });
-            continue;
-          }
-          // Único caso de conflicto: el checkout real ya tiene inscripción
-          // propia (única por automatización+contacto+checkout) → la local sobra
-          const conflict = realEnrollments.some(
-            (r) =>
-              r.automationId === enrollment.automationId &&
-              r.contactId === enrollment.contactId,
-          );
-          if (conflict) {
-            await ctx.db.patch("automation_enrollments", enrollment._id, {
-              status: "canceled",
-              nextRunAt: undefined,
-            });
-          } else {
-            await ctx.db.patch("automation_enrollments", enrollment._id, {
-              checkoutId: checkout._id,
-            });
-          }
+      if (local) {
+        await exitCheckoutFlows(ctx, local._id, "reached_checkout");
+        if (local.recoverySentAt !== undefined) {
+          await ctx.db.patch("checkouts", checkout._id, {
+            recoverySentAt: checkout.recoverySentAt ?? local.recoverySentAt,
+          });
         }
         if (local.status === "abandoned") {
           await ctx.db.patch("checkouts", local._id, {
@@ -704,19 +697,28 @@ export const applyCheckoutWebhook = mutation({
           lastEventAt: now,
         });
       }
-      await cancelActiveEnrollmentsForCheckout(ctx, checkout._id);
+      await exitCheckoutFlows(ctx, checkout._id, "order");
       return null;
     }
 
     // Carrito vaciado a propósito → nada que recuperar
     if (lineItems.length === 0) {
-      await cancelActiveEnrollmentsForCheckout(ctx, checkout._id);
+      await exitCheckoutFlows(ctx, checkout._id, "empty_cart");
       return null;
     }
 
-    // Recuperación de carrito (§7.2): solo contactos suscritos
-    if (!contact || contact.status !== "subscribed") return null;
-    await enrollCheckoutInCartRecovery(ctx, contact._id, checkout._id);
+    // Checkout empezado: corta los flujos anteriores del embudo y entra en el
+    // suyo. Si ya se cerró (convertido), un update tardío no lo reabre.
+    if (!contact || checkout.status !== "abandoned") return null;
+    await exitFlows(
+      ctx,
+      contact._id,
+      ["cart", "browse", "site"],
+      "reached_checkout",
+    );
+    await enterFlow(ctx, contact._id, "checkout", {
+      checkoutId: checkout._id,
+    });
     return null;
   },
 });

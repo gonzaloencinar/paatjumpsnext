@@ -243,21 +243,43 @@ export const es = {
     description:
       "Combas de saltar hechas a mano para atletas. Explora la colección y encuentra la tuya.",
   },
-  announcement: {
-    ariaLabel: "Oferta de lanzamiento",
-    success:
-      "Hecho: revisa tu correo, tu código −{percentage}% va de camino. 📬",
-    successResent:
-      "Ese email ya estaba suscrito: te reenviamos el código por si se coló en spam. 📬",
-    onFirstOrder: "en tu primer pedido",
+  popup: {
+    bar: "{percentage}% de descuento en tu primer pedido",
+    barCta: "Quiero mi código",
+    title: "{percentage}% de descuento",
+    subtitle: "en tu primer pedido",
+    body: "Déjanos tu email y te mandamos el código ahora mismo.",
     emailPlaceholder: "tu@email.com",
     yourEmail: "Tu email",
+    submit: "Quiero mi {percentage}%",
     sending: "Enviando…",
-    wantMyCode: "Quiero mi código",
+    decline: "Prefiero pagar el precio normal",
+    legal:
+      "Al apuntarte aceptas recibir emails de Paat Jumps con novedades y ofertas. Puedes darte de baja cuando quieras.",
+    privacy: "Política de privacidad",
+    phoneTitle: "Un último paso",
+    phoneBody:
+      "Tu código ya va de camino a tu email. Si nos dejas también tu teléfono, te avisaremos antes de las ofertas y de las combas nuevas.",
+    yourPhone: "Tu teléfono",
+    phoneSubmit: "Guardar mi teléfono",
+    phoneSkip: "Ahora no",
+    phoneLegal:
+      "Al guardarlo aceptas recibir comunicaciones comerciales de Paat Jumps en este teléfono, también por WhatsApp. Puedes pedir que paremos cuando quieras.",
+    doneTitle: "Revisa tu email",
+    doneBody:
+      "Tu código va de camino a {email}. Si no lo ves en un par de minutos, mira en Promociones o en Spam.",
+    keepShopping: "Seguir comprando",
     invalidEmail: "Ese email no parece válido.",
+    invalidPhone:
+      "Ese teléfono no parece válido. Prueba con el prefijo del país, por ejemplo +34.",
     rateLimited: "Demasiados intentos, prueba en un rato.",
-    genericError: "No se pudo completar el alta. Inténtalo de nuevo.",
-    closeBar: "Cerrar barra de oferta",
+    genericError: "No se ha podido guardar. Inténtalo de nuevo.",
+  },
+  stockAlert: {
+    title: "¿Te avisamos cuando vuelva?",
+    body: "Déjanos tu email y te escribimos en cuanto haya otra vez. Solo ese aviso.",
+    submit: "Avísame",
+    done: "Hecho. Te escribimos en cuanto vuelva.",
   },
   shippingBar: {
     ariaLabel: "Envío gratis",

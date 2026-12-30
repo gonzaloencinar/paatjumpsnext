@@ -24,6 +24,7 @@ type Rows = {
     last_click_at: string | null;
     last_open_at: string | null;
     last_order_at: string | null;
+    locale: string | null;
     orders_count: number;
     shopify_customer_id: string | null;
     source: string | null;
@@ -69,34 +70,12 @@ type Rows = {
     status: string;
     subject: string | null;
   };
-  automations: {
-    config: Json | null;
-    created_at: string;
-    enabled: boolean;
-    id: string;
-    key: string;
-    name: string;
-    trigger: string;
-  };
-  automation_steps: {
-    automation_id: string;
-    body_html: string | null;
-    created_at: string;
-    delay_minutes: number;
-    enabled: boolean;
-    id: string;
-    position: number;
-    preheader: string | null;
-    subject: string | null;
-  };
   suppressions: {
     created_at: string;
     email: string;
     reason: string;
   };
   email_sends: {
-    automation_id: string | null;
-    automation_step_id: string | null;
     campaign_id: string | null;
     checkout_id: number | null;
     clicked_at: string | null;

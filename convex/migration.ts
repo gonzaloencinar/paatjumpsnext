@@ -1,4 +1,8 @@
-import { internalMutation, internalQuery, MutationCtx } from "./_generated/server";
+import {
+  internalMutation,
+  internalQuery,
+  MutationCtx,
+} from "./_generated/server";
 import { v } from "convex/values";
 import { Id } from "./_generated/dataModel";
 import { TableNames } from "./_generated/dataModel";
@@ -15,9 +19,6 @@ const TABLES = [
   "campaigns",
   "campaign_recipients",
   "discount_codes",
-  "automations",
-  "automation_steps",
-  "automation_enrollments",
   "email_sends",
   "suppressions",
   "admin_users",
@@ -39,13 +40,7 @@ const TABLES = [
 
 async function byLegacyId(
   ctx: MutationCtx,
-  table:
-    | "contacts"
-    | "campaigns"
-    | "automations"
-    | "automation_steps"
-    | "email_sends"
-    | "finance_recurring",
+  table: "contacts" | "campaigns" | "email_sends" | "finance_recurring",
   legacyId: string | undefined,
 ) {
   if (legacyId === undefined) return undefined;
@@ -56,7 +51,10 @@ async function byLegacyId(
   return doc?._id;
 }
 
-async function checkoutByLegacy(ctx: MutationCtx, checkoutId: number | undefined) {
+async function checkoutByLegacy(
+  ctx: MutationCtx,
+  checkoutId: number | undefined,
+) {
   if (checkoutId === undefined) return undefined;
   const doc = await ctx.db
     .query("checkouts")
@@ -83,8 +81,6 @@ export const importChunk = internalMutation({
       const {
         contactLegacyId,
         campaignLegacyId,
-        automationLegacyId,
-        automationStepLegacyId,
         emailSendLegacyId,
         checkoutLegacyId,
         recurringLegacyId,
@@ -103,18 +99,6 @@ export const importChunk = internalMutation({
           "campaign",
           campaignLegacyId,
           await byLegacyId(ctx, "campaigns", campaignLegacyId),
-        );
-      if (automationLegacyId !== undefined)
-        doc.automationId = warnMissing(
-          "automation",
-          automationLegacyId,
-          await byLegacyId(ctx, "automations", automationLegacyId),
-        );
-      if (automationStepLegacyId !== undefined)
-        doc.automationStepId = warnMissing(
-          "automation_step",
-          automationStepLegacyId,
-          await byLegacyId(ctx, "automation_steps", automationStepLegacyId),
         );
       if (emailSendLegacyId !== undefined)
         doc.emailSendId = warnMissing(
@@ -135,7 +119,8 @@ export const importChunk = internalMutation({
           await byLegacyId(ctx, "finance_recurring", recurringLegacyId),
         );
 
-      for (const key of Object.keys(doc)) if (doc[key] === undefined) delete doc[key];
+      for (const key of Object.keys(doc))
+        if (doc[key] === undefined) delete doc[key];
       await ctx.db.insert(table as TableNames, doc as never);
     }
     return { inserted: rows.length, warnings };
@@ -155,7 +140,9 @@ export const attachLabel = internalMutation({
       .withIndex("by_reference", (q) => q.eq("reference", reference))
       .unique();
     if (!doc) throw new Error(`packlink_shipments ${reference} no existe`);
-    await ctx.db.patch("packlink_shipments", doc._id, { labelStorageId: storageId });
+    await ctx.db.patch("packlink_shipments", doc._id, {
+      labelStorageId: storageId,
+    });
     return null;
   },
 });
@@ -165,7 +152,8 @@ export const wipeAllForReimport = internalMutation({
   handler: async (ctx) => {
     const deleted: Record<string, number> = {};
     for (const shipment of await ctx.db.query("packlink_shipments").collect()) {
-      if (shipment.labelStorageId) await ctx.storage.delete(shipment.labelStorageId);
+      if (shipment.labelStorageId)
+        await ctx.storage.delete(shipment.labelStorageId);
     }
     for (const table of TABLES) {
       const docs = await ctx.db.query(table).collect();
@@ -194,7 +182,9 @@ export const labelUrl = internalQuery({
       .query("packlink_shipments")
       .withIndex("by_reference", (q) => q.eq("reference", reference))
       .unique();
-    return doc?.labelStorageId ? await ctx.storage.getUrl(doc.labelStorageId) : null;
+    return doc?.labelStorageId
+      ? await ctx.storage.getUrl(doc.labelStorageId)
+      : null;
   },
 });
 

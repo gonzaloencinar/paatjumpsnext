@@ -1,11 +1,13 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { assertServerKey } from "./lib/server";
+import { contactByEmail } from "./lib/crm";
 import {
-  cancelActiveEnrollmentsForCheckout,
-  contactByEmail,
-  enrollCheckoutInCartRecovery,
-} from "./lib/crm";
+  enterFlow,
+  exitCheckoutFlows,
+  exitFlows,
+  saveLocale,
+} from "./lib/flows";
 
 // Carritos (/admin/carts): checkouts de Shopify + carritos sintéticos del
 // storefront con su contacto, la inscripción de recuperación y los emails
@@ -28,7 +30,7 @@ export const listForAdmin = query({
         ? await ctx.db.get("contacts", doc.contactId)
         : null;
       const enrollments = await ctx.db
-        .query("automation_enrollments")
+        .query("flow_enrollments")
         .withIndex("by_checkout", (q) => q.eq("checkoutId", doc._id))
         .take(50);
       const sends = await ctx.db
@@ -73,12 +75,13 @@ export const listForAdmin = query({
 // Carrito del storefront pre-checkout (lib/crm/local-cart.ts): upsert del
 // checkout sintético por cartToken (unique parcial origin='storefront' del
 // legacy, aquí check-before-write transaccional), con id negativo nuevo de
-// secuencia (el webhook de Shopify nunca lo pisa) e inscripción/cancelación
-// de la secuencia cart_recovery según el contenido del carrito.
+// secuencia (el webhook de Shopify nunca lo pisa) y entrada/salida del flujo
+// de carrito abandonado según su contenido.
 export const trackStorefrontCart = mutation({
   args: {
     serverKey: v.string(),
     email: v.string(), // ya en lowercase (verificado por la cookie pj_contact)
+    locale: v.string(),
     cartToken: v.string(),
     currency: v.string(),
     totalPrice: v.number(),
@@ -88,6 +91,7 @@ export const trackStorefrontCart = mutation({
         variant: v.union(v.string(), v.null()),
         quantity: v.number(),
         price: v.union(v.string(), v.null()),
+        product_id: v.union(v.number(), v.null()),
       }),
     ),
     recoveryUrl: v.string(), // checkoutUrl del carrito: restaura todo en un clic
@@ -98,6 +102,7 @@ export const trackStorefrontCart = mutation({
 
     const contact = await contactByEmail(ctx, args.email);
     if (!contact || contact.status !== "subscribed") return null;
+    await saveLocale(ctx, contact, args.locale);
 
     // Si este carrito ya pisó el checkout de Shopify, el webhook manda
     const byToken = await ctx.db
@@ -150,11 +155,12 @@ export const trackStorefrontCart = mutation({
 
     // Carrito vaciado a propósito → nada que recuperar
     if (args.lineItems.length === 0) {
-      await cancelActiveEnrollmentsForCheckout(ctx, checkoutDocId);
+      await exitCheckoutFlows(ctx, checkoutDocId, "empty_cart");
       return null;
     }
 
-    await enrollCheckoutInCartRecovery(ctx, contact._id, checkoutDocId);
+    await exitFlows(ctx, contact._id, ["browse", "site"], "added_to_cart");
+    await enterFlow(ctx, contact._id, "cart", { checkoutId: checkoutDocId });
     return null;
   },
 });

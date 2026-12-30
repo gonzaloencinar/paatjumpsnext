@@ -3,6 +3,7 @@ import {
   syncShopifyCustomers,
   syncShopifyOrders,
 } from "@/lib/crm/shopify-sync";
+import { processStockAlerts } from "@/lib/flows/engine";
 import { reconcileRefundCreditNotes } from "@/lib/holded/credit-notes";
 import { invoiceNewOrders } from "@/lib/holded/receipts";
 
@@ -44,12 +45,21 @@ export async function GET(request: Request) {
         error: error instanceof Error ? error.message : "error",
       };
     }
+    // Combas que han vuelto a haber: avisar a quien lo pidió
+    let stockAlerts: unknown = null;
+    try {
+      stockAlerts = await processStockAlerts();
+    } catch (error) {
+      console.error("[cron/shopify-sync] stock-alerts", error);
+      stockAlerts = { error: error instanceof Error ? error.message : "error" };
+    }
     return NextResponse.json({
       ok: true,
       orders,
       customers,
       holded,
       creditNotes,
+      stockAlerts,
     });
   } catch (error) {
     console.error("[cron/shopify-sync]", error);

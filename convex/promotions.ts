@@ -23,19 +23,14 @@ const promotionFields = {
 const DUPLICATE_CODE = "Ya existe una promoción con ese código.";
 const NOT_FOUND = "La promoción no existe.";
 
-// Última promo general activa y vigente en `now` (equivale al
+// Última promo general anunciada, activa y vigente en `now` (equivale al
 // `.or("ends_at.is.null,ends_at.gt.now")` + order created_at desc del legacy)
-async function latestGeneralActive(
-  ctx: QueryCtx,
-  now: number,
-  announce?: boolean,
-) {
+async function latestAnnounced(ctx: QueryCtx, now: number) {
   const rows = await ctx.db
     .query("promotions")
-    .withIndex("by_type_and_active_and_announce", (q) => {
-      const base = q.eq("type", "general").eq("active", true);
-      return announce === undefined ? base : base.eq("announce", announce);
-    })
+    .withIndex("by_type_and_active_and_announce", (q) =>
+      q.eq("type", "general").eq("active", true).eq("announce", true),
+    )
     .collect();
   return (
     rows
@@ -48,21 +43,6 @@ async function latestGeneralActive(
 
 // ─────────────────────────── lecturas storefront ───────────────────────────
 
-export const activeGeneral = query({
-  args: { serverKey: v.string(), now: v.number() },
-  handler: async (ctx, { serverKey, now }) => {
-    assertServerKey(serverKey);
-    const promo = await latestGeneralActive(ctx, now);
-    if (!promo) return null;
-    return {
-      _id: promo._id,
-      code: promo.code,
-      percentage: promo.percentage,
-      endsAt: promo.endsAt ?? null,
-    };
-  },
-});
-
 export const byCode = query({
   args: { serverKey: v.string(), code: v.string() },
   handler: async (ctx, { serverKey, code }) => {
@@ -73,7 +53,13 @@ export const byCode = query({
       .collect();
     const promo = rows.sort((a, b) => b.createdAt - a.createdAt)[0];
     if (!promo) return null;
-    return { type: promo.type, endsAt: promo.endsAt ?? null };
+    return {
+      type: promo.type,
+      active: promo.active,
+      percentage: promo.percentage,
+      startsAt: promo.startsAt,
+      endsAt: promo.endsAt ?? null,
+    };
   },
 });
 
@@ -81,7 +67,7 @@ export const announced = query({
   args: { serverKey: v.string(), now: v.number() },
   handler: async (ctx, { serverKey, now }) => {
     assertServerKey(serverKey);
-    const promo = await latestGeneralActive(ctx, now, true);
+    const promo = await latestAnnounced(ctx, now);
     if (!promo) return null;
     return {
       name: promo.name,

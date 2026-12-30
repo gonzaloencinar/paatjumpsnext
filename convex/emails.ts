@@ -7,7 +7,7 @@ import { assertServerKey } from "./lib/server";
 // sobre el legacy, que hacía select + insert separados); el envío real por
 // Resend ocurre fuera y después se sella sent/failed.
 //
-// Los ids de vínculo (contacto/campaña/automatización/paso) llegan como
+// Los ids de vínculo (contacto/campaña) llegan como
 // string y se normalizan: si no son ids de Convex válidos (p. ej. uuids del
 // engine aún no portado) el envío se registra sin ese vínculo en vez de
 // fallar. El checkout llega con su id legacy de Shopify (número, negativo si
@@ -21,8 +21,12 @@ export const createQueued = mutation({
     subject: v.string(),
     contactId: v.union(v.string(), v.null()),
     campaignId: v.union(v.string(), v.null()),
-    automationId: v.union(v.string(), v.null()),
-    automationStepId: v.union(v.string(), v.null()),
+    flow: v.union(v.string(), v.null()),
+    flowEmail: v.union(v.string(), v.null()),
+    locale: v.union(v.string(), v.null()),
+    // Email que la persona ha pedido (aviso de stock): una baja de marketing
+    // no lo bloquea; un rebote o una queja, sí.
+    requested: v.boolean(),
     checkoutId: v.union(v.number(), v.null()),
   },
   handler: async (ctx, args) => {
@@ -32,7 +36,12 @@ export const createQueued = mutation({
       .query("suppressions")
       .withIndex("by_email", (q) => q.eq("email", args.email))
       .first();
-    if (suppressed) return { status: "suppressed" as const };
+    if (
+      suppressed &&
+      !(args.requested && suppressed.reason === "unsubscribe")
+    ) {
+      return { status: "suppressed" as const };
+    }
 
     const contactId = args.contactId
       ? (ctx.db.normalizeId("contacts", args.contactId) ?? undefined)
@@ -40,14 +49,6 @@ export const createQueued = mutation({
     const campaignId = args.campaignId
       ? (ctx.db.normalizeId("campaigns", args.campaignId) ?? undefined)
       : undefined;
-    const automationId = args.automationId
-      ? (ctx.db.normalizeId("automations", args.automationId) ?? undefined)
-      : undefined;
-    const automationStepId = args.automationStepId
-      ? (ctx.db.normalizeId("automation_steps", args.automationStepId) ??
-        undefined)
-      : undefined;
-
     let checkoutId = undefined;
     if (args.checkoutId !== null) {
       const legacyId = args.checkoutId;
@@ -61,8 +62,9 @@ export const createQueued = mutation({
     const id = await ctx.db.insert("email_sends", {
       contactId,
       campaignId,
-      automationId,
-      automationStepId,
+      flow: args.flow ?? undefined,
+      flowEmail: args.flowEmail ?? undefined,
+      locale: args.locale ?? undefined,
       checkoutId,
       template: args.template,
       subject: args.subject,

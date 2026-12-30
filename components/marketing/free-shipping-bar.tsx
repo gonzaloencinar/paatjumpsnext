@@ -6,9 +6,9 @@ import { useDictionary, useLocale } from "components/i18n/locale-context";
 import { localeTag } from "lib/i18n/config";
 
 // Barra sticky con el progreso hacia el envío gratis, visible en toda la web
-// (no solo en el carrito). Releva a la barra de captación cuando esta no
-// procede: email ya dado (cookie pj_contact), código ya en mano, barra cerrada
-// o sin promo anunciada. Mismos datos que FreeShippingProgress del carrito;
+// (no solo en el carrito). Releva a la del descuento de bienvenida
+// (WelcomeOffer) cuando esta no procede: email ya dado (cookie pj_contact) o
+// código ya en mano. Mismos datos que FreeShippingProgress del carrito;
 // si la zona no tiene envío gratis prometido (lib/shipping.ts) no se muestra.
 
 export function FreeShippingBar() {

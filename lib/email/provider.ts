@@ -12,13 +12,18 @@ function resend() {
   return (client ??= new Resend(process.env.RESEND_API_KEY!));
 }
 
+// React (campañas, DNI) o HTML ya montado con su texto plano (flujos)
+export type EmailContent =
+  | { react: ReactNode }
+  | { html: string; text: string };
+
 export type TransportInput = {
   to: string;
   subject: string;
-  react: ReactNode;
+  replyTo?: string;
   headers?: Record<string, string>;
   idempotencyKey?: string;
-};
+} & EmailContent;
 
 export async function transportSend(input: TransportInput) {
   const { data, error } = await resend().emails.send(
@@ -26,7 +31,10 @@ export async function transportSend(input: TransportInput) {
       from: CRM.emailFrom,
       to: [input.to],
       subject: input.subject,
-      react: input.react,
+      ...("html" in input
+        ? { html: input.html, text: input.text }
+        : { react: input.react }),
+      replyTo: input.replyTo,
       headers: input.headers,
     },
     input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined,

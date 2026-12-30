@@ -56,14 +56,6 @@ const enrollmentStatus = v.union(
   v.literal("canceled"),
 );
 
-const automationTrigger = v.union(
-  v.literal("signup"),
-  v.literal("checkout_abandoned"),
-  v.literal("order_placed"),
-  v.literal("winback"),
-  v.literal("manual"),
-);
-
 const financeType = v.union(v.literal("income"), v.literal("expense"));
 const financePartner = v.union(v.literal("gonzalo"), v.literal("patri"));
 const financeFrequency = v.union(
@@ -83,6 +75,10 @@ export default defineSchema({
     legacyId: v.optional(v.string()),
     email: v.string(), // siempre lowercase
     firstName: v.optional(v.string()),
+    locale: v.optional(v.string()), // idioma de la tienda: es, en, it, pt, fr, nl, de
+    phone: v.optional(v.string()), // E.164, dado en el pop-up
+    phoneConsentText: v.optional(v.string()),
+    phoneConsentAt: v.optional(v.number()),
     status: contactStatus,
     source: v.optional(v.string()),
     consent: v.boolean(),
@@ -179,52 +175,55 @@ export default defineSchema({
     .index("by_code", ["code"])
     .index("by_contact_and_created_at", ["contactId", "createdAt"]),
 
-  automations: defineTable({
-    legacyId: v.optional(v.string()),
-    key: v.string(),
-    name: v.string(),
+  // Flujos de email (convex/lib/flowDefs.ts): encendido, quién está dentro de
+  // cuál y avisos de "vuelve a haber stock".
+  flow_settings: defineTable({
+    flow: v.string(),
     enabled: v.boolean(),
-    trigger: automationTrigger,
-    config: v.optional(v.any()),
-    createdAt: v.number(),
-  })
-    .index("by_key", ["key"])
-    .index("by_legacy_id", ["legacyId"]),
+    updatedAt: v.number(),
+  }).index("by_flow", ["flow"]),
 
-  automation_steps: defineTable({
-    legacyId: v.optional(v.string()),
-    automationId: v.id("automations"),
-    position: v.number(),
-    delayMinutes: v.number(),
-    subject: v.optional(v.string()),
-    preheader: v.optional(v.string()),
-    bodyHtml: v.optional(v.string()),
-    enabled: v.boolean(),
-    createdAt: v.number(),
-  })
-    .index("by_automation_and_position", ["automationId", "position"])
-    .index("by_legacy_id", ["legacyId"]),
-
-  automation_enrollments: defineTable({
-    automationId: v.id("automations"),
+  flow_enrollments: defineTable({
+    flow: v.string(),
     contactId: v.id("contacts"),
-    checkoutId: v.optional(v.id("checkouts")),
-    step: v.number(),
+    checkoutId: v.optional(v.id("checkouts")), // carrito / checkout abandonado
+    orderId: v.optional(v.number()), // id de Shopify (post-compra)
+    productHandle: v.optional(v.string()), // comba que estaba mirando
+    step: v.number(), // próximo paso a enviar
     status: enrollmentStatus,
+    leased: v.boolean(), // enviándose ahora mismo
+    attempts: v.number(),
     nextRunAt: v.optional(v.number()),
+    startedAt: v.number(),
+    endReason: v.optional(v.string()),
     createdAt: v.number(),
   })
     .index("by_status_and_next_run_at", ["status", "nextRunAt"])
-    .index("by_contact", ["contactId"])
+    .index("by_contact_and_flow", ["contactId", "flow", "status"])
     .index("by_checkout", ["checkoutId"])
-    .index("by_automation_and_contact", ["automationId", "contactId"]),
+    .index("by_flow_and_status", ["flow", "status"]),
+
+  stock_alerts: defineTable({
+    email: v.string(), // siempre lowercase
+    productHandle: v.string(),
+    locale: v.string(),
+    status: v.union(v.literal("pending"), v.literal("sent")),
+    sentAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_status", ["status"])
+    .index("by_email", ["email"]),
 
   email_sends: defineTable({
     legacyId: v.optional(v.string()),
     contactId: v.optional(v.id("contacts")),
     campaignId: v.optional(v.id("campaigns")),
-    automationId: v.optional(v.id("automations")),
-    automationStepId: v.optional(v.id("automation_steps")),
+    // Sistema anterior a los flujos: solo histórico, ya no se escriben.
+    automationId: v.optional(v.string()),
+    automationStepId: v.optional(v.string()),
+    flow: v.optional(v.string()),
+    flowEmail: v.optional(v.string()),
+    locale: v.optional(v.string()),
     checkoutId: v.optional(v.id("checkouts")),
     template: v.optional(v.string()),
     subject: v.optional(v.string()),
@@ -237,7 +236,8 @@ export default defineSchema({
   })
     .index("by_contact_and_created_at", ["contactId", "createdAt"])
     .index("by_campaign", ["campaignId"])
-    .index("by_automation", ["automationId"])
+    .index("by_flow", ["flow"])
+    .index("by_opened_at", ["openedAt"])
     .index("by_provider_message_id", ["providerMessageId"])
     .index("by_checkout", ["checkoutId"])
     .index("by_legacy_id", ["legacyId"]),

@@ -19,6 +19,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  CONTACT_SOURCE,
+  LOCALE_LABEL,
   contactDisplayName,
   formatDate,
   formatDateTime,
@@ -230,7 +232,14 @@ export default async function ContactDetailPage({
                       "—"
                     )}
                   </InfoRow>
-                  <InfoRow label="Origen">{contact.source ?? "—"}</InfoRow>
+                  <InfoRow label="Idioma">
+                    {contact.locale ? LOCALE_LABEL[contact.locale] : "—"}
+                  </InfoRow>
+                  <InfoRow label="Origen">
+                    {contact.source
+                      ? (CONTACT_SOURCE[contact.source] ?? contact.source)
+                      : "—"}
+                  </InfoRow>
                   <InfoRow label="Alta">
                     {formatDateTime(contact.created_at)}
                   </InfoRow>

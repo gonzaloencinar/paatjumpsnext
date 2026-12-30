@@ -93,6 +93,9 @@ export type DiscountFields = {
   // Límite TOTAL de usos del código (1 = un solo uso real, aunque lo
   // compartan). Las promos generales no lo llevan (null/omitido).
   usageLimit?: number | null;
+  // Se suma a los descuentos automáticos de los packs (los códigos de los
+  // flujos). Si se omite, no se toca lo configurado en Shopify.
+  combinesWithPacks?: boolean;
 };
 
 function basicCodeDiscountInput(fields: DiscountFields) {
@@ -103,6 +106,15 @@ function basicCodeDiscountInput(fields: DiscountFields) {
     endsAt: fields.endsAt,
     appliesOncePerCustomer: fields.oncePerCustomer,
     usageLimit: fields.usageLimit ?? null,
+    ...(fields.combinesWithPacks
+      ? {
+          combinesWith: {
+            orderDiscounts: true,
+            productDiscounts: true,
+            shippingDiscounts: false,
+          },
+        }
+      : {}),
     customerSelection: { all: true },
     customerGets: {
       value: { percentage: fields.percentage / 100 },

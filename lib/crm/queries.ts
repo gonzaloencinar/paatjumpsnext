@@ -6,6 +6,7 @@ import {
   type SegmentFacets,
 } from "@/lib/crm/segments";
 import { api } from "@/convex/_generated/api";
+import { isLocale } from "@/lib/i18n/config";
 import { convexQuery, msToIso } from "@/lib/convex/server";
 import type { FunctionReturnType } from "convex/server";
 
@@ -27,6 +28,7 @@ function toLegacyContact(c: Omit<ContactRow, "phone">) {
     id: c.id,
     email: c.email,
     first_name: c.firstName,
+    locale: c.locale,
     status: c.status as string,
     source: c.source,
     consent: c.consent,
@@ -98,6 +100,7 @@ export async function listContacts(params: {
   tipo?: string;
   actividad?: string;
   fuente?: string;
+  idioma?: string;
   alta_dias?: number;
   tag?: string;
 }) {
@@ -119,6 +122,7 @@ export async function listContacts(params: {
     facets.actividad = params.actividad;
   }
   if (params.fuente) facets.fuente = params.fuente;
+  if (isLocale(params.idioma)) facets.idioma = params.idioma;
   if (params.alta_dias && params.alta_dias > 0) {
     facets.alta_dias = params.alta_dias;
   }
@@ -158,8 +162,8 @@ export async function listContacts(params: {
   // api.contacts.list ya llega ordenado por created_at desc
   const pageRows = filtered.slice(from, from + CONTACTS_PER_PAGE);
 
-  // Teléfonos de la página (viven en la ficha de cliente de Shopify, no en
-  // contacts), mapeados por contact.id
+  // Teléfonos de la página (del pop-up o de su ficha de cliente de Shopify),
+  // mapeados por contact.id
   const phones = new Map<string, string>();
   for (const row of pageRows) {
     if (row.phone) phones.set(row.id, row.phone);
@@ -289,87 +293,6 @@ export async function getCampaignSendStats(
     failed: by("failed"),
     opened: stats.opened,
     clicked: stats.clicked,
-  };
-}
-
-// Paso en la forma legacy Tables<"automation_steps">
-type AutomationRow = FunctionReturnType<typeof api.automations.list>[number];
-
-function toLegacyStep(s: AutomationRow["steps"][number]) {
-  return {
-    id: s.id,
-    automation_id: s.automationId,
-    position: s.position,
-    delay_minutes: s.delayMinutes,
-    subject: s.subject,
-    preheader: s.preheader,
-    body_html: s.bodyHtml,
-    enabled: s.enabled,
-    created_at: new Date(s.createdAt).toISOString(),
-  };
-}
-
-function toLegacyAutomation(a: Omit<AutomationRow, "steps">) {
-  return {
-    id: a.id,
-    key: a.key,
-    name: a.name,
-    enabled: a.enabled,
-    trigger: a.trigger as string,
-    config: a.config,
-    created_at: new Date(a.createdAt).toISOString(),
-  };
-}
-
-export async function listAutomations() {
-  const automations = await convexQuery(api.automations.list, {});
-  return automations.map((automation) => ({
-    ...toLegacyAutomation(automation),
-    automation_steps: [...automation.steps]
-      .sort((a, b) => a.position - b.position)
-      .map(toLegacyStep),
-  }));
-}
-
-export type StepStats = { sent: number; opened: number; clicked: number };
-
-export async function getAutomationDetail(id: string) {
-  const detail = await convexQuery(api.automations.detail, { id });
-  if (!detail) return null;
-
-  const steps = [...detail.steps]
-    .sort((a, b) => a.position - b.position)
-    .map(toLegacyStep);
-
-  const statsByStep = new Map<string, StepStats>();
-  for (const send of detail.sends) {
-    if (!send.automationStepId) continue;
-    const entry = statsByStep.get(send.automationStepId) ?? {
-      sent: 0,
-      opened: 0,
-      clicked: 0,
-    };
-    entry.sent += 1;
-    if (send.openedAt) entry.opened += 1;
-    if (send.clickedAt) entry.clicked += 1;
-    statsByStep.set(send.automationStepId, entry);
-  }
-
-  const enrollmentCounts = { active: 0, completed: 0, canceled: 0 };
-  for (const status of detail.enrollmentStatuses) {
-    if (status === "active") enrollmentCounts.active += 1;
-    else if (status === "completed") enrollmentCounts.completed += 1;
-    else if (status === "canceled") enrollmentCounts.canceled += 1;
-  }
-
-  return {
-    automation: {
-      ...toLegacyAutomation(detail.automation),
-      automation_steps: steps,
-    },
-    steps,
-    statsByStep,
-    enrollmentCounts,
   };
 }
 
@@ -516,9 +439,8 @@ export async function getCartsData(params: { estado?: string; page?: number }) {
     recovery_sent_at: msToIso(r.recoverySentAt ?? undefined),
     recovery_url: r.recoveryUrl,
     buyer_accepts_marketing: r.buyerAcceptsMarketing,
-    contacts:
-      r.contactId !== null ? { first_name: r.contactFirstName } : null,
-    automation_enrollments: r.enrollments.map((e) => ({
+    contacts: r.contactId !== null ? { first_name: r.contactFirstName } : null,
+    flow_enrollments: r.enrollments.map((e) => ({
       step: e.step,
       status: e.status as string,
       next_run_at: msToIso(e.nextRunAt ?? undefined),

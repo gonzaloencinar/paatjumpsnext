@@ -10,7 +10,6 @@
 
 import type * as admins from "../admins.js";
 import type * as auth from "../auth.js";
-import type * as automations from "../automations.js";
 import type * as billing from "../billing.js";
 import type * as blog from "../blog.js";
 import type * as campaigns from "../campaigns.js";
@@ -22,8 +21,11 @@ import type * as emails from "../emails.js";
 import type * as engine from "../engine.js";
 import type * as finance from "../finance.js";
 import type * as fitcombaLeads from "../fitcombaLeads.js";
+import type * as flows from "../flows.js";
 import type * as http from "../http.js";
 import type * as lib_crm from "../lib/crm.js";
+import type * as lib_flowDefs from "../lib/flowDefs.js";
+import type * as lib_flows from "../lib/flows.js";
 import type * as lib_server from "../lib/server.js";
 import type * as links from "../links.js";
 import type * as migration from "../migration.js";
@@ -41,7 +43,6 @@ import type {
 declare const fullApi: ApiFromModules<{
   admins: typeof admins;
   auth: typeof auth;
-  automations: typeof automations;
   billing: typeof billing;
   blog: typeof blog;
   campaigns: typeof campaigns;
@@ -53,8 +54,11 @@ declare const fullApi: ApiFromModules<{
   engine: typeof engine;
   finance: typeof finance;
   fitcombaLeads: typeof fitcombaLeads;
+  flows: typeof flows;
   http: typeof http;
   "lib/crm": typeof lib_crm;
+  "lib/flowDefs": typeof lib_flowDefs;
+  "lib/flows": typeof lib_flows;
   "lib/server": typeof lib_server;
   links: typeof links;
   migration: typeof migration;

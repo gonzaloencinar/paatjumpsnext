@@ -239,21 +239,43 @@ export const nl: Dictionary = {
     description:
       "Handgemaakte springtouwen voor atleten. Ontdek de collectie en vind het jouwe.",
   },
-  announcement: {
-    ariaLabel: "Lanceringsaanbieding",
-    success:
-      "Gelukt: check je inbox, je code voor −{percentage}% is onderweg. 📬",
-    successResent:
-      "Dit e-mailadres was al aangemeld: we hebben je code opnieuw gestuurd, voor het geval hij in je spam zat. 📬",
-    onFirstOrder: "op je eerste bestelling",
+  popup: {
+    bar: "{percentage}% korting op je eerste bestelling",
+    barCta: "Stuur mijn code",
+    title: "{percentage}% korting",
+    subtitle: "op je eerste bestelling",
+    body: "Laat je e-mail achter en we sturen je de code meteen.",
     emailPlaceholder: "jij@email.com",
-    yourEmail: "Je e-mailadres",
-    sending: "Verzenden…",
-    wantMyCode: "Ik wil mijn code",
-    invalidEmail: "Dit e-mailadres lijkt niet geldig.",
+    yourEmail: "Je e-mail",
+    submit: "Ik wil mijn {percentage}%",
+    sending: "Versturen…",
+    decline: "Ik betaal liever de normale prijs",
+    legal:
+      "Door je aan te melden ga je akkoord met e-mails van Paat Jumps over nieuws en aanbiedingen. Je kunt je altijd afmelden.",
+    privacy: "Privacybeleid",
+    phoneTitle: "Nog één stap",
+    phoneBody:
+      "Je code is al onderweg naar je e-mail. Laat je ook je telefoonnummer achter, dan hoor je eerder van aanbiedingen en nieuwe touwen.",
+    yourPhone: "Je telefoonnummer",
+    phoneSubmit: "Mijn nummer opslaan",
+    phoneSkip: "Nu niet",
+    phoneLegal:
+      "Door het op te slaan ga je akkoord met commerciële berichten van Paat Jumps op dit nummer, ook via WhatsApp. Je kunt ons altijd vragen te stoppen.",
+    doneTitle: "Check je e-mail",
+    doneBody:
+      "Je code is onderweg naar {email}. Zie je hem na een paar minuten nog niet? Kijk dan bij Reclame of Spam.",
+    keepShopping: "Verder winkelen",
+    invalidEmail: "Dit e-mailadres lijkt niet te kloppen.",
+    invalidPhone:
+      "Dit nummer lijkt niet te kloppen. Probeer het met de landcode, bijvoorbeeld +31.",
     rateLimited: "Te veel pogingen, probeer het straks opnieuw.",
-    genericError: "De aanmelding is niet gelukt. Probeer het opnieuw.",
-    closeBar: "Aanbiedingsbalk sluiten",
+    genericError: "Opslaan is niet gelukt. Probeer het opnieuw.",
+  },
+  stockAlert: {
+    title: "Bericht als hij er weer is?",
+    body: "Laat je e-mail achter en we schrijven je zodra hij weer op voorraad is. Alleen dat bericht.",
+    submit: "Houd me op de hoogte",
+    done: "Gelukt. We schrijven je zodra hij terug is.",
   },
   shippingBar: {
     ariaLabel: "Gratis verzending",

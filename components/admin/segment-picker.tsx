@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { CONTACT_SOURCE, LOCALE_LABEL } from "@/lib/crm/format";
 import {
   ACTIVITY_DAYS,
   VIP_MIN_DEFAULT,
@@ -19,14 +20,6 @@ import {
 
 const selectClass =
   "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
-
-const FUENTES = [
-  ["", "Todas las fuentes"],
-  ["sticky_bar", "Barra de captación"],
-  ["checkout", "Checkout"],
-  ["import", "Importación"],
-  ["manual", "Manual"],
-] as const;
 
 export function SegmentPicker({
   defaultFacets,
@@ -146,7 +139,26 @@ export function SegmentPicker({
           value={facets.fuente ?? ""}
           onChange={(e) => patch({ fuente: e.target.value || undefined })}
         >
-          {FUENTES.map(([value, label]) => (
+          <option value="">Todas las fuentes</option>
+          {Object.entries(CONTACT_SOURCE).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Idioma"
+          className={selectClass}
+          value={facets.idioma ?? ""}
+          onChange={(e) =>
+            patch({
+              idioma: (e.target.value || undefined) as SegmentFacets["idioma"],
+            })
+          }
+        >
+          <option value="">Todos los idiomas</option>
+          {Object.entries(LOCALE_LABEL).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>

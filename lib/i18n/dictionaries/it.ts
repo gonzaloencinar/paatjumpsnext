@@ -239,21 +239,43 @@ export const it: Dictionary = {
     description:
       "Corde per saltare fatte a mano per atleti. Scopri la collezione e trova la tua.",
   },
-  announcement: {
-    ariaLabel: "Offerta di lancio",
-    success:
-      "Fatto: controlla la posta, il tuo codice −{percentage}% è in arrivo. 📬",
-    successResent:
-      "Questa email era già iscritta: ti abbiamo rinviato il codice, nel caso fosse finito nello spam. 📬",
-    onFirstOrder: "sul tuo primo ordine",
+  popup: {
+    bar: "{percentage}% di sconto sul tuo primo ordine",
+    barCta: "Voglio il codice",
+    title: "{percentage}% di sconto",
+    subtitle: "sul tuo primo ordine",
+    body: "Lasciaci la tua email e ti mandiamo subito il codice.",
     emailPlaceholder: "tu@email.com",
     yourEmail: "La tua email",
-    sending: "Invio…",
-    wantMyCode: "Voglio il mio codice",
+    submit: "Voglio il mio {percentage}%",
+    sending: "Invio in corso…",
+    decline: "Preferisco pagare il prezzo pieno",
+    legal:
+      "Iscrivendoti accetti di ricevere email da Paat Jumps con novità e offerte. Puoi disiscriverti quando vuoi.",
+    privacy: "Informativa sulla privacy",
+    phoneTitle: "Un ultimo passo",
+    phoneBody:
+      "Il tuo codice sta già arrivando via email. Se ci lasci anche il telefono, ti avviseremo in anticipo di offerte e nuove corde.",
+    yourPhone: "Il tuo telefono",
+    phoneSubmit: "Salva il mio telefono",
+    phoneSkip: "Non ora",
+    phoneLegal:
+      "Salvandolo accetti di ricevere comunicazioni commerciali da Paat Jumps a questo numero, anche su WhatsApp. Puoi chiederci di smettere quando vuoi.",
+    doneTitle: "Controlla la tua email",
+    doneBody:
+      "Il tuo codice sta arrivando a {email}. Se non lo vedi entro un paio di minuti, guarda in Promozioni o nello Spam.",
+    keepShopping: "Continua lo shopping",
     invalidEmail: "Questa email non sembra valida.",
-    rateLimited: "Troppi tentativi, riprova tra poco.",
-    genericError: "Non è stato possibile completare l'iscrizione. Riprova.",
-    closeBar: "Chiudi la barra dell'offerta",
+    invalidPhone:
+      "Questo numero non sembra valido. Prova con il prefisso del paese, per esempio +39.",
+    rateLimited: "Troppi tentativi, riprova tra un po'.",
+    genericError: "Non siamo riusciti a salvare. Riprova.",
+  },
+  stockAlert: {
+    title: "Ti avvisiamo quando torna?",
+    body: "Lasciaci la tua email e ti scriviamo appena è di nuovo disponibile. Solo quell'avviso.",
+    submit: "Avvisami",
+    done: "Fatto. Ti scriviamo appena torna.",
   },
   shippingBar: {
     ariaLabel: "Spedizione gratuita",

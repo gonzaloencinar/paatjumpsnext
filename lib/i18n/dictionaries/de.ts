@@ -240,22 +240,43 @@ export const de: Dictionary = {
     description:
       "Handgefertigte Springseile für Athleten. Entdecke die Kollektion und finde deins.",
   },
-  announcement: {
-    ariaLabel: "Einführungsangebot",
-    success:
-      "Geschafft: Schau in dein Postfach, dein Code für −{percentage} % ist unterwegs. 📬",
-    successResent:
-      "Diese E-Mail war schon angemeldet: Wir haben dir den Code noch einmal geschickt, falls er im Spam gelandet ist. 📬",
-    onFirstOrder: "auf deine erste Bestellung",
+  popup: {
+    bar: "{percentage} % Rabatt auf deine erste Bestellung",
+    barCta: "Code sichern",
+    title: "{percentage} % Rabatt",
+    subtitle: "auf deine erste Bestellung",
+    body: "Gib uns deine E-Mail und wir schicken dir den Code sofort.",
     emailPlaceholder: "du@email.com",
     yourEmail: "Deine E-Mail",
+    submit: "Meine {percentage} % sichern",
     sending: "Wird gesendet…",
-    wantMyCode: "Code sichern",
+    decline: "Ich zahle lieber den normalen Preis",
+    legal:
+      "Mit der Anmeldung stimmst du zu, E-Mails von Paat Jumps mit Neuigkeiten und Angeboten zu erhalten. Du kannst dich jederzeit abmelden.",
+    privacy: "Datenschutzerklärung",
+    phoneTitle: "Ein letzter Schritt",
+    phoneBody:
+      "Dein Code ist schon unterwegs in dein Postfach. Wenn du uns auch deine Telefonnummer gibst, erfährst du früher von Angeboten und neuen Seilen.",
+    yourPhone: "Deine Telefonnummer",
+    phoneSubmit: "Nummer speichern",
+    phoneSkip: "Jetzt nicht",
+    phoneLegal:
+      "Mit dem Speichern stimmst du zu, Werbenachrichten von Paat Jumps unter dieser Nummer zu erhalten, auch per WhatsApp. Du kannst uns jederzeit bitten aufzuhören.",
+    doneTitle: "Schau in dein Postfach",
+    doneBody:
+      "Dein Code ist unterwegs an {email}. Wenn du ihn in ein paar Minuten nicht siehst, schau unter Werbung oder im Spam nach.",
+    keepShopping: "Weiter einkaufen",
     invalidEmail: "Diese E-Mail scheint nicht gültig zu sein.",
+    invalidPhone:
+      "Diese Nummer scheint nicht gültig zu sein. Versuch es mit der Ländervorwahl, zum Beispiel +49.",
     rateLimited: "Zu viele Versuche, probier es gleich noch einmal.",
-    genericError:
-      "Die Anmeldung hat nicht geklappt. Bitte versuch es noch einmal.",
-    closeBar: "Angebotsleiste schließen",
+    genericError: "Speichern hat nicht geklappt. Bitte versuch es noch einmal.",
+  },
+  stockAlert: {
+    title: "Sollen wir dir Bescheid geben?",
+    body: "Gib uns deine E-Mail und wir schreiben dir, sobald es wieder da ist. Nur diese eine Nachricht.",
+    submit: "Sag mir Bescheid",
+    done: "Erledigt. Wir schreiben dir, sobald es zurück ist.",
   },
   shippingBar: {
     ariaLabel: "Kostenloser Versand",

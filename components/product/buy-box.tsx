@@ -13,10 +13,17 @@ import { fill } from "lib/i18n/fill";
 import type { Product } from "lib/shopify/types";
 import { useActionState } from "react";
 import { PackOptions } from "./pack-options";
+import { StockAlertForm } from "./stock-alert-form";
 import { usePackChoice } from "./use-pack-choice";
 
 // Packs + botón principal + barra sticky de móvil, compartiendo la elección.
-export function BuyBox({ product }: { product: Product }) {
+export function BuyBox({
+  product,
+  stockAlerts,
+}: {
+  product: Product;
+  stockAlerts: boolean; // flujo "vuelve a haber" encendido
+}) {
   const t = useDictionary();
   const { addCartItem } = useCart();
   const single = useAddToCartForm(product);
@@ -40,6 +47,9 @@ export function BuyBox({ product }: { product: Product }) {
     <>
       {choice ? <PackOptions choice={choice} /> : null}
       <AddToCart product={product} form={form} />
+      {!product.availableForSale && stockAlerts ? (
+        <StockAlertForm handle={product.handle} />
+      ) : null}
       <StickyAddToCart
         product={product}
         form={form}

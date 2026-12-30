@@ -1,17 +1,19 @@
 import { AttributionTracker } from "components/analytics/attribution-tracker";
+import { VisitTracker } from "components/analytics/visit-tracker";
 import { CartProvider } from "components/cart/cart-context";
 import { RopesProvider } from "components/cart/ropes-context";
 import { ShippingProvider } from "components/cart/shipping-context";
 import { LocaleProvider } from "components/i18n/locale-context";
 import { Navbar } from "components/layout/navbar";
 import { SiteHeader } from "components/layout/site-header";
-import { AnnouncementBar } from "components/marketing/announcement-bar";
 import { DiscountCodeHandler } from "components/marketing/discount-code-handler";
 import { FreeShippingBar } from "components/marketing/free-shipping-bar";
 import { SaleBar } from "components/marketing/sale-bar";
 import { SaleProvider } from "components/marketing/sale-context";
+import { WelcomeOffer } from "components/marketing/welcome-offer";
 import { WelcomeToast } from "components/welcome-toast";
-import { getAnnouncedPromotion, getPromotionByCode } from "lib/crm/promotions";
+import { getPromotionByCode } from "lib/crm/promotions";
+import { getPopupOffer } from "lib/flows/offer";
 import { interTight } from "lib/fonts";
 import {
   COUNTRY_COOKIE,
@@ -74,12 +76,8 @@ export default async function StoreLayout({
 
   // Don't await the fetch, pass the Promise to the context provider
   const cart = getCart();
-  // Barra de captación: la gobierna el toggle "Anuncio web" de /admin/promotions
   // Combas para los selectores de color de los packs (ficha y carrito).
-  const [promo, ropes] = await Promise.all([
-    getAnnouncedPromotion(),
-    getRopes(locale),
-  ]);
+  const [offer, ropes] = await Promise.all([getPopupOffer(), getRopes(locale)]);
 
   // Zona de envío para el carrito (umbral gratis + coste estimado), deducida por
   // geo-IP (Vercel). El cookie pj_country (lo fija el proxy) es el respaldo
@@ -103,22 +101,22 @@ export default async function StoreLayout({
       : NaN;
   const sale = activeSale(Number.isNaN(previewAt) ? Date.now() : previewAt);
 
-  // Barra sticky de captación: la ocultamos si el visitante ya tiene el
-  // código de la promo anunciada AHORA (no le pedimos lo que ya tiene), si
-  // tiene un código de afiliado (no lo pisamos con la promo general), o si ya
-  // nos dio su email en este navegador (cookie pj_contact: la fija el alta de
-  // /api/subscribe y también llegar desde un email del CRM con ?pj=). Cuando
-  // no procede, en su lugar va la barra de envío gratis (FreeShippingBar).
-  // La cookie pj_discount la fija el proxy al aterrizar con ?code=… (así este
-  // primer render ya la ve) y applyDiscountCode la re-fija con la caducidad
-  // real de la promo.
+  // Descuento de bienvenida (barra de arriba + pop-up): no sale si ya nos dio su
+  // email en este navegador (cookie pj_contact: la fija el alta y también llegar
+  // desde un email nuestro con ?pj=), si ya lleva ese código o si viene con uno
+  // de afiliado (no lo pisamos). En esos casos la barra es la de envío gratis.
+  // La cookie pj_discount la fija el proxy al aterrizar con ?code=… y
+  // applyDiscountCode la re-fija con la caducidad real de la promo.
   const pendingCode = cookieStore.get("pj_discount")?.value ?? null;
   const heldPromo = pendingCode ? await getPromotionByCode(pendingCode) : null;
-  const holdsAnnounced = Boolean(promo) && pendingCode === promo?.code;
-  const holdsAffiliate = heldPromo?.type === "affiliate";
   const identified = Boolean(cookieStore.get(IDENTITY_COOKIE)?.value);
-  const showAnnouncement =
-    Boolean(promo) && !holdsAnnounced && !holdsAffiliate && !identified;
+  const welcomeOffer =
+    offer &&
+    !identified &&
+    pendingCode !== offer.code &&
+    heldPromo?.type !== "affiliate"
+      ? offer
+      : null;
 
   const organizationJsonLd = {
     "@context": "https://schema.org",
@@ -145,6 +143,7 @@ export default async function StoreLayout({
       lang={locale}
       className={cn("dark store", "font-sans", interTight.variable)}
       data-skin={sale?.skin}
+      data-known={identified || undefined}
     >
       <body className="bg-desk text-white selection:bg-orange-500 selection:text-white">
         <Script id="ms-clarity" strategy="afterInteractive">
@@ -176,11 +175,10 @@ export default async function StoreLayout({
                     bar={
                       sale ? (
                         <SaleBar sale={sale} />
-                      ) : showAnnouncement && promo ? (
-                        <AnnouncementBar
-                          name={promo.name}
-                          percentage={promo.percentage}
-                          code={promo.code}
+                      ) : welcomeOffer ? (
+                        <WelcomeOffer
+                          code={welcomeOffer.code}
+                          percentage={welcomeOffer.percentage}
                         />
                       ) : (
                         <FreeShippingBar />
@@ -191,10 +189,12 @@ export default async function StoreLayout({
                   </SiteHeader>
                   <main>
                     {children}
-                    <WelcomeToast />
+                    {/* El pop-up ya da la bienvenida: los dos a la vez se tapan */}
+                    {welcomeOffer ? null : <WelcomeToast />}
                   </main>
                   <DiscountCodeHandler />
                   <AttributionTracker />
+                  <VisitTracker />
                 </CartProvider>
               </RopesProvider>
             </SaleProvider>

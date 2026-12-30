@@ -240,21 +240,43 @@ export const fr: Dictionary = {
     description:
       "Des cordes à sauter faites main pour les athlètes. Découvrez la collection et trouvez la vôtre.",
   },
-  announcement: {
-    ariaLabel: "Offre de lancement",
-    success:
-      "C'est fait : consultez votre boîte mail, votre code −{percentage} % est en route. 📬",
-    successResent:
-      "Cet email était déjà inscrit : nous vous renvoyons le code, au cas où il serait dans les spams. 📬",
-    onFirstOrder: "sur votre première commande",
+  popup: {
+    bar: "{percentage} % de réduction sur votre première commande",
+    barCta: "Je veux mon code",
+    title: "{percentage} % de réduction",
+    subtitle: "sur votre première commande",
+    body: "Laissez-nous votre e-mail et nous vous envoyons le code tout de suite.",
     emailPlaceholder: "vous@email.com",
-    yourEmail: "Votre email",
+    yourEmail: "Votre e-mail",
+    submit: "Je veux mes {percentage} %",
     sending: "Envoi…",
-    wantMyCode: "Je veux mon code",
-    invalidEmail: "Cet email ne semble pas valide.",
+    decline: "Je préfère payer le prix normal",
+    legal:
+      "En vous inscrivant, vous acceptez de recevoir des e-mails de Paat Jumps avec des nouveautés et des offres. Vous pouvez vous désinscrire à tout moment.",
+    privacy: "Politique de confidentialité",
+    phoneTitle: "Une dernière étape",
+    phoneBody:
+      "Votre code est déjà en route vers votre boîte mail. Si vous nous laissez aussi votre téléphone, nous vous préviendrons en avance des offres et des nouvelles cordes.",
+    yourPhone: "Votre téléphone",
+    phoneSubmit: "Enregistrer mon numéro",
+    phoneSkip: "Pas maintenant",
+    phoneLegal:
+      "En l'enregistrant, vous acceptez de recevoir des communications commerciales de Paat Jumps à ce numéro, y compris sur WhatsApp. Vous pouvez nous demander d'arrêter à tout moment.",
+    doneTitle: "Consultez vos e-mails",
+    doneBody:
+      "Votre code est en route vers {email}. Si vous ne le voyez pas d'ici quelques minutes, regardez dans Promotions ou dans les spams.",
+    keepShopping: "Continuer mes achats",
+    invalidEmail: "Cet e-mail ne semble pas valide.",
+    invalidPhone:
+      "Ce numéro ne semble pas valide. Essayez avec l'indicatif du pays, par exemple +33.",
     rateLimited: "Trop de tentatives, réessayez dans un moment.",
-    genericError: "L'inscription n'a pas abouti. Veuillez réessayer.",
-    closeBar: "Fermer la barre d'offre",
+    genericError: "L'enregistrement n'a pas fonctionné. Réessayez.",
+  },
+  stockAlert: {
+    title: "On vous prévient à son retour ?",
+    body: "Laissez-nous votre e-mail et nous vous écrirons dès qu'elle sera de nouveau disponible. Uniquement pour cela.",
+    submit: "Prévenez-moi",
+    done: "C'est noté. Nous vous écrirons dès son retour.",
   },
   shippingBar: {
     ariaLabel: "Livraison offerte",

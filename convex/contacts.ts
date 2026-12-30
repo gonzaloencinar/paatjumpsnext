@@ -2,6 +2,8 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
+import { toLocale } from "./lib/flowDefs";
+import { saveLocale } from "./lib/flows";
 import { assertServerKey } from "./lib/server";
 
 // CRM núcleo: contactos, eventos, supresiones y el dashboard del admin.
@@ -27,6 +29,7 @@ function contactOut(doc: ContactDoc) {
     id: doc._id as string,
     email: doc.email,
     firstName: doc.firstName ?? null,
+    locale: doc.locale ?? null,
     status: doc.status,
     source: doc.source ?? null,
     consent: doc.consent,
@@ -59,9 +62,10 @@ async function suppressionByEmail(ctx: QueryCtx, email: string) {
     .first();
 }
 
-// Teléfono: vive en la ficha de cliente sincronizada de Shopify (customers),
-// no en contacts
+// Teléfono: el que dejó en el pop-up o, si no, el de su ficha de cliente de
+// Shopify (customers)
 async function phoneForContact(ctx: QueryCtx, contact: ContactDoc) {
+  if (contact.phone) return contact.phone;
   if (!contact.shopifyCustomerId) return null;
   const customerId = Number(contact.shopifyCustomerId);
   if (!Number.isFinite(customerId)) return null;
@@ -380,7 +384,11 @@ export const listSuppressions = query({
     const rows = await ctx.db.query("suppressions").take(500);
     return [...rows]
       .sort((a, b) => b.createdAt - a.createdAt)
-      .map((s) => ({ email: s.email, reason: s.reason, createdAt: s.createdAt }));
+      .map((s) => ({
+        email: s.email,
+        reason: s.reason,
+        createdAt: s.createdAt,
+      }));
   },
 });
 
@@ -395,7 +403,10 @@ export const create = mutation({
     source: v.string(),
     consentText: v.string(),
   },
-  handler: async (ctx, { serverKey, email, firstName, source, consentText }) => {
+  handler: async (
+    ctx,
+    { serverKey, email, firstName, source, consentText },
+  ) => {
     assertServerKey(serverKey);
     if (await suppressionByEmail(ctx, email)) {
       return { status: "suppressed" as const };
@@ -514,11 +525,11 @@ export const remove = mutation({
     for (const e of events) await ctx.db.delete("events", e._id);
 
     const enrollments = await ctx.db
-      .query("automation_enrollments")
-      .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+      .query("flow_enrollments")
+      .withIndex("by_contact_and_flow", (q) => q.eq("contactId", contactId))
       .take(FETCH_LIMIT);
     for (const e of enrollments) {
-      await ctx.db.delete("automation_enrollments", e._id);
+      await ctx.db.delete("flow_enrollments", e._id);
     }
 
     // campaign_recipients no tiene índice por contacto: tabla pequeña, scan
@@ -585,7 +596,7 @@ export const setTags = mutation({
   },
 });
 
-// Alta pública desde la barra de captación (/api/subscribe): rate limit por
+// Alta pública desde el pop-up o la barra (/api/subscribe): rate limit por
 // IP + supresión + upsert idempotente del contacto, todo en una transacción
 export const subscribe = mutation({
   args: {
@@ -593,8 +604,14 @@ export const subscribe = mutation({
     email: v.string(), // ya en lowercase (lo garantiza la ruta)
     firstName: v.union(v.string(), v.null()),
     ip: v.union(v.string(), v.null()),
+    locale: v.string(),
+    source: v.string(), // popup | sticky_bar
+    consentText: v.string(),
   },
-  handler: async (ctx, { serverKey, email, firstName, ip }) => {
+  handler: async (
+    ctx,
+    { serverKey, email, firstName, ip, locale, source, consentText },
+  ) => {
     assertServerKey(serverKey);
     const now = Date.now();
 
@@ -610,24 +627,30 @@ export const subscribe = mutation({
       }
     }
 
-    // Suprimidos: la ruta responde éxito silencioso
-    if (await suppressionByEmail(ctx, email)) {
+    // Quien se dio de baja y vuelve a pedirlo, vuelve. Rebotes, quejas y bajas
+    // manuales siguen suprimidos: la ruta responde éxito silencioso.
+    const suppression = await suppressionByEmail(ctx, email);
+    if (suppression?.reason === "unsubscribe") {
+      await ctx.db.delete("suppressions", suppression._id);
+    } else if (suppression) {
       return { status: "suppressed" as const };
     }
 
     const existing = await contactByEmail(ctx, email);
     if (existing) {
+      await saveLocale(ctx, existing, locale);
       const isNewSignup = existing.status !== "subscribed";
       if (isNewSignup) {
         await ctx.db.patch("contacts", existing._id, {
           status: "subscribed",
           consent: true,
+          consentText,
           consentAt: now,
           consentIp: ip ?? undefined,
           updatedAt: now,
         });
         await insertEvent(ctx, existing._id, "signup", {
-          source: "sticky_bar",
+          source,
           resubscribe: true,
         });
       }
@@ -641,9 +664,11 @@ export const subscribe = mutation({
     const id = await ctx.db.insert("contacts", {
       email,
       firstName: firstName ?? undefined,
+      locale: toLocale(locale) ?? undefined,
       status: "subscribed",
-      source: "sticky_bar",
+      source,
       consent: true,
+      consentText,
       consentAt: now,
       consentIp: ip ?? undefined,
       ordersCount: 0,
@@ -652,8 +677,36 @@ export const subscribe = mutation({
       createdAt: now,
       updatedAt: now,
     });
-    await insertEvent(ctx, id, "signup", { source: "sticky_bar" });
-    return { status: "ok" as const, contactId: id as string, isNewSignup: true };
+    await insertEvent(ctx, id, "signup", { source });
+    return {
+      status: "ok" as const,
+      contactId: id as string,
+      isNewSignup: true,
+    };
+  },
+});
+
+// Segundo paso del pop-up: teléfono (E.164) de quien se acaba de apuntar
+export const setPhone = mutation({
+  args: {
+    serverKey: v.string(),
+    email: v.string(),
+    phone: v.string(),
+    consentText: v.string(),
+  },
+  handler: async (ctx, { serverKey, email, phone, consentText }) => {
+    assertServerKey(serverKey);
+    const contact = await contactByEmail(ctx, email);
+    if (!contact) return null;
+    const now = Date.now();
+    await ctx.db.patch("contacts", contact._id, {
+      phone,
+      phoneConsentText: consentText,
+      phoneConsentAt: now,
+      updatedAt: now,
+    });
+    await insertEvent(ctx, contact._id, "phone_added", { source: "popup" });
+    return null;
   },
 });
 
@@ -693,81 +746,6 @@ export const addSuppression = mutation({
       });
     }
     return null;
-  },
-});
-
-// ─────────────────── códigos de descuento (motor CRM) ───────────────────
-
-// Último código personal vigente del contacto (no canjeado y con margen de
-// caducidad) — lo reusa resolveRecoveryDiscount para no acumular códigos
-export const latestDiscountCodeForContact = query({
-  args: { serverKey: v.string(), contactId: v.string(), minExpiresAt: v.number() },
-  handler: async (ctx, { serverKey, contactId, minExpiresAt }) => {
-    assertServerKey(serverKey);
-    const id = ctx.db.normalizeId("contacts", contactId);
-    if (!id) return null;
-    const codes = await ctx.db
-      .query("discount_codes")
-      .withIndex("by_contact_and_created_at", (q) => q.eq("contactId", id))
-      .order("desc")
-      .take(50);
-    const valid = codes.find(
-      (c) =>
-        !c.redeemed && c.expiresAt !== undefined && c.expiresAt > minExpiresAt,
-    );
-    return valid?.code ?? null;
-  },
-});
-
-// Registra un código personal recién creado en Shopify (recuperación de carrito)
-export const insertDiscountCode = mutation({
-  args: {
-    serverKey: v.string(),
-    code: v.string(),
-    contactId: v.string(),
-    percentage: v.number(),
-    expiresAt: v.number(),
-    shopifyDiscountId: v.union(v.string(), v.null()),
-  },
-  handler: async (
-    ctx,
-    { serverKey, code, contactId, percentage, expiresAt, shopifyDiscountId },
-  ) => {
-    assertServerKey(serverKey);
-    const id = ctx.db.normalizeId("contacts", contactId);
-    if (!id) return null;
-    await ctx.db.insert("discount_codes", {
-      code,
-      contactId: id,
-      percentage,
-      expiresAt,
-      shopifyDiscountId: shopifyDiscountId ?? undefined,
-      redeemed: false,
-      createdAt: Date.now(),
-    });
-    return null;
-  },
-});
-
-// assign_discount_code legacy: asigna transaccionalmente el primer código
-// libre del pool (contactId ausente, el más antiguo) a un contacto. La
-// serialización de la mutation sustituye al FOR UPDATE SKIP LOCKED: dos altas
-// simultáneas nunca reciben el mismo código.
-export const assignDiscountCode = mutation({
-  args: { serverKey: v.string(), contactId: v.string() },
-  handler: async (ctx, { serverKey, contactId }) => {
-    assertServerKey(serverKey);
-    const id = ctx.db.normalizeId("contacts", contactId);
-    if (!id) return null;
-    const free = await ctx.db
-      .query("discount_codes")
-      .withIndex("by_contact_and_created_at", (q) =>
-        q.eq("contactId", undefined),
-      )
-      .first();
-    if (!free) return null;
-    await ctx.db.patch("discount_codes", free._id, { contactId: id });
-    return { code: free.code, expiresAt: free.expiresAt ?? null };
   },
 });
 

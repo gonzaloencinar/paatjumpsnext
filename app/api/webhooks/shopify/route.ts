@@ -62,7 +62,13 @@ type OrderPayload = {
   referring_site?: string | null;
   note_attributes?: { name?: string; value?: string | null }[];
   discount_codes?: { code?: string }[];
-  customer?: { id?: number; email?: string | null } | null;
+  customer_locale?: string | null;
+  buyer_accepts_marketing?: boolean | null;
+  customer?: {
+    id?: number;
+    email?: string | null;
+    first_name?: string | null;
+  } | null;
   shipping_lines?: { title?: string | null }[];
   shipping_address?: OrderAddress | null;
   billing_address?: OrderAddress | null;
@@ -105,6 +111,7 @@ type CheckoutPayload = {
   completed_at?: string | null;
   abandoned_checkout_url?: string | null;
   buyer_accepts_marketing?: boolean | null;
+  customer_locale?: string | null;
   customer?: {
     email?: string | null;
     first_name?: string | null;
@@ -114,6 +121,7 @@ type CheckoutPayload = {
     quantity?: number;
     price?: string;
     variant_title?: string | null;
+    product_id?: number | null;
   }[];
 };
 
@@ -218,6 +226,9 @@ async function handleOrderCreate(order: OrderPayload) {
     shopifyReferringSite: order.referring_site ?? null,
     createdAt: isoToMs(order.created_at) ?? Date.now(),
     processedAt: isoToMs(order.processed_at),
+    customerLocale: order.customer_locale ?? null,
+    customerFirstName: order.customer?.first_name ?? null,
+    buyerAcceptsMarketing: order.buyer_accepts_marketing ?? null,
   });
 
   // Destino con aduana (Canarias/Ceuta/Melilla → ES, internacional → EN):
@@ -256,17 +267,19 @@ async function handleCheckout(checkout: CheckoutPayload) {
     variant: item.variant_title ?? null,
     quantity: item.quantity ?? 1,
     price: item.price ?? null,
+    product_id: item.product_id ?? null,
   }));
 
   // Alta por consentimiento (buyer_accepts_marketing), upsert del checkout,
   // relevo del carrito storefront por cart_token, conversión/vaciado e
-  // inscripción en cart_recovery: todo en una mutation transaccional.
+  // entrada en el flujo de checkout abandonado: todo en una mutation.
   await convexMutation(api.shopifySync.applyCheckoutWebhook, {
     checkoutId: checkout.id,
     token: checkout.token ?? null,
     cartToken: checkout.cart_token ?? null,
     email,
     customerFirstName: checkout.customer?.first_name ?? null,
+    customerLocale: checkout.customer_locale ?? null,
     currency: checkout.currency ?? null,
     totalPrice: checkout.total_price ? Number(checkout.total_price) : null,
     lineItems,
