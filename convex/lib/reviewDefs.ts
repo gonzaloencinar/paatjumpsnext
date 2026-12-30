@@ -42,3 +42,15 @@ export type ProductReviews = {
   distribution: number[]; // cuántas de 1, 2, 3, 4 y 5 estrellas
   reviews: PublicReview[];
 };
+
+// Lo que sale en el archivo de reseñas de Google (app/feeds/google-reviews.xml).
+export type FeedReview = {
+  id: string;
+  rating: number;
+  title: string | null;
+  body: string;
+  author: string;
+  lang: string | null;
+  productHandle: string;
+  createdAt: number;
+};

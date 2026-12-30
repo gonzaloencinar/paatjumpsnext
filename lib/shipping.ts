@@ -69,6 +69,13 @@ const EU_UK = new Set([
   "GB", // Reino Unido
 ]);
 
+// Países con envío para Google Merchant Center. Sin Reino Unido hasta que exista
+// su mercado en Shopify: Google exige que se pueda comprar.
+export const FEED_COUNTRIES = [
+  "ES",
+  ...[...EU_UK].filter((country) => country !== "GB"),
+];
+
 // Devuelve la zona de envío (umbral + coste estimado) para el destino detectado,
 // o null si no ofrecemos envío gratis allí (→ ocultar la UI de envío).
 export function shippingZone(

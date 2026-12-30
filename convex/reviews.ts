@@ -1,3 +1,4 @@
+import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
@@ -17,6 +18,7 @@ import {
   REVIEW_MIN_BODY,
   publicName,
   reviewFamily,
+  type FeedReview,
   type ProductReviews,
   type PublicReview,
 } from "./lib/reviewDefs";
@@ -208,6 +210,34 @@ export const forProduct = query({
         : 0,
       distribution,
       reviews: reviews.slice(0, SHOWN).map((r) => toPublic(r, locale)),
+    };
+  },
+});
+
+// Todas las publicadas, por páginas y con el texto original, para Google
+// Merchant Center (app/feeds/google-reviews.xml).
+export const feed = query({
+  args: { serverKey: v.string(), paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { serverKey, paginationOpts }) => {
+    assertServerKey(serverKey);
+    const result = await ctx.db.query("reviews").paginate(paginationOpts);
+    return {
+      isDone: result.isDone,
+      continueCursor: result.continueCursor,
+      page: result.page
+        .filter((r) => r.status === "published")
+        .map(
+          (r): FeedReview => ({
+            id: r._id,
+            rating: r.rating,
+            title: r.title ?? null,
+            body: r.body,
+            author: r.author,
+            lang: r.lang && r.lang !== "other" ? r.lang : null,
+            productHandle: r.productHandle,
+            createdAt: r.createdAt,
+          }),
+        ),
     };
   },
 });
