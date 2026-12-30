@@ -1,6 +1,10 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { internalAction, internalQuery } from "./_generated/server";
+import {
+  internalAction,
+  internalQuery,
+  type QueryCtx,
+} from "./_generated/server";
 
 // Lista de email de FitComba (app.fitcomba.com → /admin/leads): quien compra
 // en la tienda y quien deja el email en la barra de descuento entra también
@@ -8,6 +12,13 @@ import { internalAction, internalQuery } from "./_generated/server";
 // lista entera a POST <FITCOMBA_LEADS_URL> (Convex de FitComba, leads.ts); allí
 // es idempotente y solo escribe lo que cambia. Las bajas y rebotes
 // (suppressions) viajan como `unsubscribed` y FitComba deja de escribirles.
+//
+// FitComba empieza a escribir (5 emails en una semana, desde esta misma
+// dirección) al día siguiente de recibir a alguien. Para que no coincidan con
+// los nuestros, no se le pasa a nadie que esté en medio de un flujo ni a quien
+// compró hace menos de 7 días: tras un pedido, FitComba escribe entre los días
+// 8 y 16, y la reseña se pide el 17 (lib/flowDefs.ts). Las bajas no esperan.
+//
 // Sin FITCOMBA_LEADS_URL / FITCOMBA_LEADS_SECRET (p. ej. en dev) no hace nada.
 
 type LeadSource =
@@ -26,8 +37,37 @@ type Lead = {
   paatjumps?: { orders: number; spentCents: number };
 };
 
+const DAY_MS = 86_400_000;
 const SCAN = 20_000;
 const BATCH = 500; // máximo por llamada en FitComba
+
+// Emails a los que FitComba aún no debe escribir.
+async function onHold(ctx: QueryCtx) {
+  const held = new Set<string>();
+  const orders = await ctx.db
+    .query("orders")
+    .withIndex("by_created_at", (q) =>
+      q.gt("createdAt", Date.now() - 7 * DAY_MS),
+    )
+    .take(SCAN);
+  for (const o of orders) {
+    if (o.email && !o.test && o.cancelledAt === undefined) {
+      held.add(o.email.trim().toLowerCase());
+    }
+  }
+  const active = await ctx.db
+    .query("flow_enrollments")
+    .withIndex("by_status_and_next_run_at", (q) => q.eq("status", "active"))
+    .take(SCAN);
+  for (const e of active) {
+    // Lo que llega semanas después del pedido ya le deja hueco.
+    if (e.flow === "review" || e.flow === "winback") continue;
+    if (e.flow === "post_purchase" && e.step >= 2) continue;
+    const contact = await ctx.db.get("contacts", e.contactId);
+    if (contact) held.add(contact.email);
+  }
+  return held;
+}
 
 export const collect = internalQuery({
   args: {},
@@ -81,7 +121,8 @@ export const collect = internalQuery({
           : {}),
       });
     }
-    return leads;
+    const held = await onHold(ctx);
+    return leads.filter((l) => l.unsubscribed || !held.has(l.email));
   },
 });
 

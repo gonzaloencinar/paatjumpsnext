@@ -25,7 +25,22 @@ El cron de cada minuto (`/api/cron/automations`) envía lo pendiente; el email c
 - Un pedido corta los flujos de venta y arranca post-compra, reseñas y winback.
 - Un flujo apagado saca a quien tuviera dentro: al encenderlo no salen emails atrasados.
 - `welcome_1b` (no abrió el primero) necesita que Resend mida aperturas. Sin ninguna apertura registrada no se envía.
-- Las reseñas se piden 14 días después del pedido y solo si consta como enviado. El enlace lleva a `/resenas` (ver `docs/resenas.md`).
+- Las reseñas se piden 17 días después del pedido y solo si consta como enviado. El enlace lleva a `/resenas` (ver `docs/resenas.md`).
+
+## Convivencia con FitComba
+
+FitComba también escribe a compradores y suscriptores desde hola@paatjumps.com (5 emails en una semana, una sola vez por persona). `convex/fitcombaLeads.ts` no le pasa a nadie que esté en medio de un flujo nuestro o que haya comprado hace menos de 7 días. Calendario tras un pedido:
+
+| Día     | Email                             |
+| ------- | --------------------------------- |
+| 1       | Gracias (post-compra)             |
+| 7       | Ajusta tu comba (post-compra)     |
+| 8 a 16  | Secuencia de FitComba             |
+| 17 y 22 | Petición de reseña y recordatorio |
+| 30      | La otra comba (post-compra)       |
+| 90      | Winback                           |
+
+Si se cambian las esperas de post-compra o reseñas, hay que respetar ese hueco. Puede coincidir algún email si vuelve a comprar o deja un carrito a medias mientras recibe la secuencia de FitComba.
 
 ## Idioma
 

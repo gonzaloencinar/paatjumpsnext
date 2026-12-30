@@ -194,12 +194,13 @@ export const FLOWS: Record<FlowKey, FlowDef> = {
   },
   review: {
     name: "Reseñas",
-    trigger: "Dos semanas después de un pedido ya enviado",
+    trigger: "17 días después de un pedido ya enviado",
     exit: "Escribe una reseña, o el pedido se cancela o se reembolsa",
     exitOnOrder: false,
     cap: false,
     steps: [
-      { delay: 14 * DAY, emails: [{ id: "review_1" }] },
+      // Tras la secuencia de FitComba, que acaba el día 16 (fitcombaLeads.ts).
+      { delay: 17 * DAY, emails: [{ id: "review_1" }] },
       { delay: 5 * DAY, emails: [{ id: "review_2" }] },
     ],
   },
