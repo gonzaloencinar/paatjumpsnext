@@ -3,6 +3,7 @@ import { CartProvider } from "components/cart/cart-context";
 import { ShippingProvider } from "components/cart/shipping-context";
 import { LocaleProvider } from "components/i18n/locale-context";
 import { Navbar } from "components/layout/navbar";
+import { SiteHeader } from "components/layout/site-header";
 import { AnnouncementBar } from "components/marketing/announcement-bar";
 import { DiscountCodeHandler } from "components/marketing/discount-code-handler";
 import { FreeShippingBar } from "components/marketing/free-shipping-bar";
@@ -10,7 +11,7 @@ import { SaleBar } from "components/marketing/sale-bar";
 import { SaleProvider } from "components/marketing/sale-context";
 import { WelcomeToast } from "components/welcome-toast";
 import { getAnnouncedPromotion, getPromotionByCode } from "lib/crm/promotions";
-import { geist } from "lib/fonts";
+import { interTight } from "lib/fonts";
 import { defaultLocale, isLocale, locales } from "lib/i18n/config";
 import { browsePath } from "lib/i18n/routes";
 import { getCart } from "lib/shopify";
@@ -130,10 +131,10 @@ export default async function StoreLayout({
   return (
     <html
       lang={locale}
-      className={cn("dark", "font-sans", geist.variable)}
+      className={cn("dark store", "font-sans", interTight.variable)}
       data-skin={sale?.skin}
     >
-      <body className="bg-neutral-50 text-black selection:bg-orange-500 selection:text-white dark:bg-neutral-950 dark:text-white">
+      <body className="bg-desk text-white selection:bg-orange-500 selection:text-white">
         <Script id="ms-clarity" strategy="afterInteractive">
           {`(function(c,l,a,r,i,t,y){
               c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
@@ -155,18 +156,23 @@ export default async function StoreLayout({
           <ShippingProvider zone={zone}>
             <SaleProvider sale={sale}>
               <CartProvider cartPromise={cart}>
-                {sale ? (
-                  <SaleBar sale={sale} />
-                ) : showAnnouncement && promo ? (
-                  <AnnouncementBar
-                    name={promo.name}
-                    percentage={promo.percentage}
-                    code={promo.code}
-                  />
-                ) : (
-                  <FreeShippingBar />
-                )}
-                <Navbar locale={locale} />
+                <SiteHeader
+                  bar={
+                    sale ? (
+                      <SaleBar sale={sale} />
+                    ) : showAnnouncement && promo ? (
+                      <AnnouncementBar
+                        name={promo.name}
+                        percentage={promo.percentage}
+                        code={promo.code}
+                      />
+                    ) : (
+                      <FreeShippingBar />
+                    )
+                  }
+                >
+                  <Navbar locale={locale} />
+                </SiteHeader>
                 <main>
                   {children}
                   <WelcomeToast />

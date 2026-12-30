@@ -8,9 +8,11 @@ import { VariantSelector } from "./variant-selector";
 export function ProductDescription({ product }: { product: Product }) {
   return (
     <>
-      <div className="mb-6 flex flex-col border-b pb-6 dark:border-neutral-700">
-        <h1 className="mb-2 text-5xl font-medium">{product.title}</h1>
-        <div className="mr-auto w-auto rounded-full bg-orange-600 p-2 text-sm text-white">
+      <div className="mb-8 flex flex-col gap-5">
+        <h1 className="text-[clamp(2.25rem,4vw,3.75rem)] leading-none font-semibold tracking-[-0.055em]">
+          {product.title}
+        </h1>
+        <div className="text-2xl font-medium tracking-[-0.04em] text-white">
           <Price
             amount={product.priceRange.maxVariantPrice.amount}
             sale
@@ -21,7 +23,7 @@ export function ProductDescription({ product }: { product: Product }) {
       <VariantSelector options={product.options} variants={product.variants} />
       {product.descriptionHtml ? (
         <Prose
-          className="mb-6 text-sm leading-tight dark:text-white/[60%]"
+          className="mb-8 text-base leading-[1.6] dark:text-white/75"
           html={product.descriptionHtml}
         />
       ) : null}

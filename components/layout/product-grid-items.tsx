@@ -20,7 +20,7 @@ export default function ProductGridItems({
       {products.map((product) => (
         <Grid.Item key={product.handle} className="relative animate-fadeIn">
           <Link
-            className="relative inline-block h-full w-full"
+            className="relative block h-full w-full"
             href={productPath(locale, product.handle)}
             prefetch={true}
           >

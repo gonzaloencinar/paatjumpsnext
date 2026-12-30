@@ -1,5 +1,5 @@
 import CartModal from "components/cart/modal";
-import LogoIcon from "components/icons/logo";
+import LogoIcon from "components/icons/brand-logo";
 import { localeHref, type Locale } from "lib/i18n/config";
 import { categoryPath } from "lib/i18n/routes";
 import { getCollections } from "lib/shopify";
@@ -32,38 +32,34 @@ export async function Navbar({ locale }: { locale: Locale }) {
     }));
 
   return (
-    <nav className="relative mx-auto flex max-w-(--breakpoint-2xl) items-center justify-between p-4">
-      <div className="block flex-none md:hidden">
-        <Suspense fallback={null}>
-          <MobileMenu categories={categories} />
+    <nav className="pointer-events-auto relative flex h-[52px] w-full items-center justify-between rounded-full bg-[#292524]/85 p-[5px] backdrop-blur-lg md:w-auto md:justify-start">
+      <Link
+        href={localeHref(locale, "/")}
+        prefetch={true}
+        className="flex h-[42px] items-center rounded-full bg-desk px-5"
+        aria-label={SITE_NAME}
+      >
+        <LogoIcon className="h-6 w-auto" />
+      </Link>
+      {categories.length ? (
+        <div className="mx-2 hidden md:block lg:mx-4">
+          <CategoryMenu categories={categories} />
+        </div>
+      ) : null}
+      <div className="hidden w-44 md:block lg:w-72">
+        <Suspense fallback={<SearchSkeleton />}>
+          <Search />
         </Suspense>
       </div>
-      <div className="flex w-full items-center">
-        <div className="flex w-full items-center md:w-1/3 md:gap-6">
-          <Link
-            href={localeHref(locale, "/")}
-            prefetch={true}
-            className="flex w-full items-center justify-center md:w-auto"
-            aria-label={SITE_NAME}
-          >
-            <LogoIcon className="h-10 w-auto" />
-          </Link>
-          {categories.length ? (
-            <ul className="hidden gap-6 text-sm md:flex md:items-center">
-              <li>
-                <CategoryMenu categories={categories} />
-              </li>
-            </ul>
-          ) : null}
-        </div>
-        <div className="hidden justify-center md:flex md:w-1/3">
-          <Suspense fallback={<SearchSkeleton />}>
-            <Search />
+      <div className="mx-2 hidden md:block lg:mx-4">
+        <LanguageSwitcher />
+      </div>
+      <div className="flex items-center gap-1">
+        <CartModal />
+        <div className="md:hidden">
+          <Suspense fallback={null}>
+            <MobileMenu categories={categories} />
           </Suspense>
-        </div>
-        <div className="flex items-center justify-end gap-3 md:w-1/3">
-          <LanguageSwitcher className="hidden md:inline-flex" />
-          <CartModal />
         </div>
       </div>
     </nav>

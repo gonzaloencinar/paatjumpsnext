@@ -28,7 +28,7 @@ export function SaleBadge({ className }: { className?: string }) {
   return (
     <span
       className={
-        "pointer-events-none absolute top-3 left-3 z-10 rounded-full px-2.5 py-1 text-xs font-black tracking-wide text-white uppercase shadow-lg " +
+        "pointer-events-none absolute top-3 left-3 z-10 rounded-full px-2.5 py-1 text-xs font-semibold text-white " +
         (sale.skin === "cyber-monday"
           ? "bg-gradient-to-r from-fuchsia-600 to-cyan-500"
           : "bg-orange-600") +

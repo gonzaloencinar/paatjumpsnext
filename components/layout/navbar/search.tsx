@@ -6,16 +6,16 @@ import { browsePath } from "lib/i18n/routes";
 import Form from "next/form";
 import { useSearchParams } from "next/navigation";
 
+const INPUT_CLASS =
+  "h-11 w-full rounded-full bg-black/25 pl-4 pr-10 text-base text-white placeholder:text-white/60 md:h-[38px] md:text-sm";
+
 export default function Search() {
   const searchParams = useSearchParams();
   const locale = useLocale();
   const t = useDictionary();
 
   return (
-    <Form
-      action={browsePath(locale)}
-      className="w-max-[550px] relative w-full lg:w-80 xl:w-full"
-    >
+    <Form action={browsePath(locale)} className="relative w-full">
       <input
         key={searchParams?.get("q")}
         type="text"
@@ -23,9 +23,9 @@ export default function Search() {
         placeholder={t.nav.searchPlaceholder}
         autoComplete="off"
         defaultValue={searchParams?.get("q") || ""}
-        className="text-md w-full rounded-lg border bg-white px-4 py-2 text-black placeholder:text-white/50 md:text-sm dark:border-white/15 dark:bg-transparent dark:text-white"
+        className={INPUT_CLASS}
       />
-      <div className="absolute right-0 top-0 mr-3 flex h-full items-center">
+      <div className="absolute right-0 top-0 pointer-events-none mr-4 flex h-full items-center">
         <MagnifyingGlassIcon className="h-4" />
       </div>
     </Form>
@@ -36,12 +36,9 @@ export function SearchSkeleton() {
   const t = useDictionary();
 
   return (
-    <form className="w-max-[550px] relative w-full lg:w-80 xl:w-full">
-      <input
-        placeholder={t.nav.searchPlaceholder}
-        className="w-full rounded-lg border bg-white px-4 py-2 text-sm text-black placeholder:text-white/50 dark:border-white/15 dark:bg-transparent dark:text-white"
-      />
-      <div className="absolute right-0 top-0 mr-3 flex h-full items-center">
+    <form className="relative w-full">
+      <input placeholder={t.nav.searchPlaceholder} className={INPUT_CLASS} />
+      <div className="absolute right-0 top-0 pointer-events-none mr-4 flex h-full items-center">
         <MagnifyingGlassIcon className="h-4" />
       </div>
     </form>

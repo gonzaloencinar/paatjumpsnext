@@ -37,21 +37,26 @@ export default async function BlogIndexPage(props: {
 
   return (
     <>
-      <h1 className="mb-3 text-5xl font-bold">{t.blog.title}</h1>
-      <p className="mb-12 text-white/70">{t.blog.metaDescription}</p>
+      <h1 className="display-1 mb-4">{t.blog.title}</h1>
+      <p className="mb-12 text-[17px] text-white/70">
+        {t.blog.metaDescription}
+      </p>
 
       {posts.length === 0 ? (
         <p className="text-white/70">{t.blog.empty}</p>
       ) : (
-        <div className="flex flex-col gap-10">
+        <div className="grid gap-2.5">
           {posts.map((post) => (
-            <article key={post.slug}>
-              <p className="mb-1 text-sm text-white/50">
+            <article
+              key={post.slug}
+              className="rounded-[24px] bg-panel p-6 md:p-8"
+            >
+              <p className="mb-1 text-sm text-white/60">
                 {post.published_at
                   ? dateFormat.format(new Date(post.published_at))
                   : null}
               </p>
-              <h2 className="text-2xl font-semibold">
+              <h2 className="text-2xl leading-[1.15] font-semibold tracking-[-0.04em] md:text-[28px]">
                 <Link
                   href={pagePath(locale, `blog/${post.slug}`)}
                   className="transition-colors hover:text-orange-400"

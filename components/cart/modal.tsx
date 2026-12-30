@@ -87,8 +87,12 @@ export default function CartModal() {
 
   return (
     <>
-      <button aria-label={t.cart.open} onClick={openCart}>
-        <OpenCart quantity={cart?.totalQuantity} />
+      <button
+        aria-label={t.cart.open}
+        onClick={openCart}
+        className="rounded-full"
+      >
+        <OpenCart label={t.cart.short} quantity={cart?.totalQuantity} />
       </button>
       <Transition show={isOpen}>
         <Dialog onClose={closeCart} className="relative z-50">
@@ -101,20 +105,22 @@ export default function CartModal() {
             leaveFrom="opacity-100 backdrop-blur-[.5px]"
             leaveTo="opacity-0 backdrop-blur-none"
           >
-            <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
+            <div className="fixed inset-0 bg-black/60" aria-hidden="true" />
           </Transition.Child>
           <Transition.Child
             as={Fragment}
             enter="transition-all ease-in-out duration-300"
-            enterFrom="translate-x-full"
+            enterFrom="translate-x-[calc(100%+20px)]"
             enterTo="translate-x-0"
             leave="transition-all ease-in-out duration-200"
             leaveFrom="translate-x-0"
-            leaveTo="translate-x-full"
+            leaveTo="translate-x-[calc(100%+20px)]"
           >
-            <Dialog.Panel className="fixed bottom-0 right-0 top-0 flex h-full w-full flex-col border-l border-neutral-200 bg-white/80 p-6 text-black backdrop-blur-xl md:w-[390px] dark:border-neutral-700 dark:bg-black/80 dark:text-white">
+            <Dialog.Panel className="fixed inset-y-2.5 right-2.5 flex w-[calc(100%-20px)] flex-col rounded-[24px] bg-panel p-4 text-white shadow-2xl md:w-[420px]">
               <div className="flex items-center justify-between">
-                <p className="text-lg font-semibold">{t.cart.title}</p>
+                <p className="pl-1 text-2xl font-semibold tracking-[-0.045em]">
+                  {t.cart.title}
+                </p>
                 <button aria-label={t.cart.close} onClick={closeCart}>
                   <CloseCart />
                 </button>
@@ -128,8 +134,8 @@ export default function CartModal() {
                   </p>
                 </div>
               ) : (
-                <div className="flex h-full flex-col justify-between overflow-hidden p-1">
-                  <ul className="grow overflow-auto py-4">
+                <div className="flex min-h-0 flex-1 flex-col justify-between">
+                  <ul className="flex min-h-0 grow flex-col gap-2 overflow-auto py-4">
                     {cart.lines
                       .sort((a, b) =>
                         a.merchandise.product.title.localeCompare(
@@ -157,17 +163,17 @@ export default function CartModal() {
                         return (
                           <li
                             key={i}
-                            className="flex w-full flex-col border-b border-neutral-300 dark:border-neutral-700"
+                            className="flex w-full flex-none flex-col rounded-[18px] bg-cell"
                           >
-                            <div className="relative flex w-full flex-row justify-between px-1 py-4">
-                              <div className="absolute z-40 -ml-1 -mt-2">
+                            <div className="relative flex w-full flex-row justify-between p-3">
+                              <div className="absolute z-40 -ml-1 -mt-1">
                                 <DeleteItemButton
                                   item={item}
                                   optimisticUpdate={updateCartItem}
                                 />
                               </div>
                               <div className="flex flex-row">
-                                <div className="relative h-16 w-16 overflow-hidden rounded-md border border-neutral-300 bg-neutral-300 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800">
+                                <div className="relative h-16 w-16 overflow-hidden rounded-[12px] bg-panel">
                                   <Image
                                     className="h-full w-full object-cover"
                                     width={64}
@@ -185,7 +191,7 @@ export default function CartModal() {
                                 <Link
                                   href={merchandiseUrl}
                                   onClick={closeCart}
-                                  className="z-30 ml-2 flex flex-row space-x-4"
+                                  className="z-30 ml-3 flex flex-row space-x-4"
                                 >
                                   <div className="flex flex-1 flex-col text-base">
                                     <span className="leading-tight">
@@ -208,7 +214,7 @@ export default function CartModal() {
                                     item.cost.totalAmount.currencyCode
                                   }
                                 />
-                                <div className="ml-auto flex h-9 flex-row items-center rounded-full border border-neutral-200 dark:border-neutral-700">
+                                <div className="ml-auto flex h-9 flex-row items-center rounded-full bg-black/30">
                                   <EditItemQuantityButton
                                     item={item}
                                     type="minus"
@@ -239,9 +245,9 @@ export default function CartModal() {
                       onContinue={closeCart}
                     />
                   ) : null}
-                  <div className="py-4 text-sm text-white/60">
+                  <div className="px-1 py-4 text-sm text-white/70">
                     {automaticAmount > 0 ? (
-                      <div className="mb-3 flex items-center justify-between border-b border-neutral-200 pb-1 dark:border-neutral-700">
+                      <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
                         <p>{automaticTitle ?? t.cart.discountApplied}</p>
                         <p className="text-right font-medium text-orange-500">
                           −{formatMoney(automaticAmount)}
@@ -249,7 +255,7 @@ export default function CartModal() {
                       </div>
                     ) : null}
                     {appliedCode ? (
-                      <div className="mb-3 flex items-center justify-between border-b border-neutral-200 pb-1 dark:border-neutral-700">
+                      <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
                         <p>{t.cart.discountApplied}</p>
                         <p className="text-right font-medium text-orange-500">
                           {appliedCode}
@@ -259,7 +265,7 @@ export default function CartModal() {
                         </p>
                       </div>
                     ) : null}
-                    <div className="mb-3 flex items-center justify-between border-b border-neutral-200 pb-1 dark:border-neutral-700">
+                    <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
                       <p>{t.cart.shipping}</p>
                       {qualifiesFreeShipping ? (
                         <p className="text-right font-medium text-orange-500">
@@ -277,20 +283,20 @@ export default function CartModal() {
                       )}
                     </div>
                     {qualifiesFreeShipping && zone ? (
-                      <p className="mb-3 text-right text-xs text-neutral-500">
+                      <p className="mb-3 text-right text-xs text-white/60">
                         {zone.threshold >= HIGH_THRESHOLD
                           ? t.cart.freeShippingFootnoteHigh
                           : t.cart.freeShippingFootnote}
                       </p>
                     ) : !qualifiesFreeShipping && showFreeShipping ? (
-                      <p className="mb-3 text-right text-xs text-neutral-500">
+                      <p className="mb-3 text-right text-xs text-white/60">
                         {t.cart.estimatedShippingNote}
                       </p>
                     ) : null}
-                    <div className="mb-3 flex items-center justify-between border-b border-neutral-200 pb-1 pt-1 dark:border-neutral-700">
+                    <div className="mb-3 flex items-center justify-between pt-1">
                       <p>{t.cart.total}</p>
                       <Price
-                        className="text-right text-base text-black dark:text-white"
+                        className="text-right text-xl font-semibold tracking-tight text-white"
                         amount={cart.cost.totalAmount.amount}
                         currencyCode={cart.cost.totalAmount.currencyCode}
                       />
@@ -311,10 +317,10 @@ export default function CartModal() {
 
 function CloseCart({ className }: { className?: string }) {
   return (
-    <div className="relative flex h-11 w-11 items-center justify-center rounded-md border border-neutral-200 text-black transition-colors dark:border-neutral-700 dark:text-white">
+    <div className="relative flex h-11 w-11 items-center justify-center rounded-full bg-cell text-white">
       <XMarkIcon
         className={clsx(
-          "h-6 transition-all ease-in-out hover:scale-110",
+          "h-5 transition-all ease-in-out hover:scale-110",
           className,
         )}
       />
@@ -328,7 +334,7 @@ function CheckoutButton() {
 
   return (
     <button
-      className="block w-full rounded-full bg-orange-600 p-3 text-center text-sm font-medium text-white opacity-90 hover:opacity-100"
+      className="block h-13 w-full rounded-full bg-orange-600 text-center text-base font-medium text-white transition-colors hover:bg-orange-500"
       type="submit"
       disabled={pending}
     >

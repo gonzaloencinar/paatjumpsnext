@@ -1,5 +1,5 @@
-import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { QuickAddButton } from "components/cart/quick-add-button";
+import { PillArrow, pillClass, PillLabel } from "components/pill";
 import { defaultLocale, type Locale } from "lib/i18n/config";
 import { browsePath, productPath } from "lib/i18n/routes";
 import { getDictionary } from "lib/i18n/dictionaries";
@@ -26,23 +26,23 @@ export async function Carousel({
   const carouselProducts = [...products, ...products, ...products];
 
   return (
-    <section className="w-full pt-12 pb-6 md:pt-16">
-      <div className="mx-auto mb-8 flex w-full max-w-(--breakpoint-2xl) items-baseline justify-between gap-4 px-4">
-        <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+    <section className="w-full py-16 md:py-24">
+      <div className="mx-auto mb-10 flex w-full max-w-(--breakpoint-2xl) flex-wrap items-end justify-between gap-6 px-6 md:px-12">
+        <h2 className="display-2 max-w-xl text-white">
           {t.carousel.headingPrefix}{" "}
-          <span className="text-orange-600">{t.carousel.headingHighlight}</span>
+          <span className="text-orange-500">{t.carousel.headingHighlight}</span>
         </h2>
         <Link
           href={browsePath(locale)}
           prefetch={true}
-          className="group inline-flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-white transition hover:text-orange-400"
+          className={pillClass("soft")}
         >
-          {t.carousel.viewAll}
-          <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          <PillLabel>{t.carousel.viewAll}</PillLabel>
+          <PillArrow />
         </Link>
       </div>
-      <div className="w-full overflow-x-auto">
-        <ul className="flex gap-4 pr-4 motion-safe:animate-carousel">
+      <div className="fade-x w-full overflow-x-auto [scrollbar-width:none]">
+        <ul className="flex gap-4 pr-4 motion-safe:animate-carousel motion-safe:hover:[animation-play-state:paused]">
           {carouselProducts.map((product, i) => (
             <li
               key={`${product.handle}${i}`}

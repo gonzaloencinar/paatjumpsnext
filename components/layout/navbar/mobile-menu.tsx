@@ -5,12 +5,9 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Fragment, Suspense, useEffect, useState } from "react";
 
-import {
-  ArrowRightIcon,
-  Bars3Icon,
-  XMarkIcon,
-} from "@heroicons/react/24/outline";
+import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useDictionary, useLocale } from "components/i18n/locale-context";
+import { PillArrow, pillClass, PillLabel } from "components/pill";
 import { browsePath } from "lib/i18n/routes";
 import type { CategoryMenuItem } from "./category-menu";
 import LanguageSwitcher from "./language-switcher";
@@ -48,9 +45,10 @@ export default function MobileMenu({
       <button
         onClick={openMobileMenu}
         aria-label={t.nav.openMenu}
-        className="flex h-11 w-11 items-center justify-center rounded-md border border-white/15 text-white transition-colors md:hidden"
+        className="flex h-[42px] w-12 flex-col items-center justify-center gap-[5px] rounded-full text-white md:hidden"
       >
-        <Bars3Icon className="h-4" />
+        <span className="h-0.5 w-[18px] rounded-full bg-current" />
+        <span className="h-0.5 w-[18px] rounded-full bg-current" />
       </button>
       <Transition show={isOpen}>
         <Dialog onClose={closeMobileMenu} className="relative z-50">
@@ -63,25 +61,25 @@ export default function MobileMenu({
             leaveFrom="opacity-100 backdrop-blur-[.5px]"
             leaveTo="opacity-0 backdrop-blur-none"
           >
-            <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
+            <div className="fixed inset-0 bg-black/60" aria-hidden="true" />
           </Transition.Child>
           <Transition.Child
             as={Fragment}
             enter="transition-all ease-in-out duration-300"
-            enterFrom="translate-x-[-100%]"
-            enterTo="translate-x-0"
+            enterFrom="-translate-y-4 opacity-0"
+            enterTo="translate-y-0 opacity-100"
             leave="transition-all ease-in-out duration-200"
-            leaveFrom="translate-x-0"
-            leaveTo="translate-x-[-100%]"
+            leaveFrom="translate-y-0 opacity-100"
+            leaveTo="-translate-y-4 opacity-0"
           >
-            <Dialog.Panel className="fixed bottom-0 left-0 right-0 top-0 flex h-full w-full flex-col bg-white pb-6 dark:bg-black">
-              <div className="p-4">
+            <Dialog.Panel className="fixed inset-x-2.5 top-2.5 max-h-[calc(100svh-20px)] overflow-y-auto rounded-[24px] bg-panel text-white shadow-2xl">
+              <div className="p-3">
                 <button
-                  className="mb-4 flex h-11 w-11 items-center justify-center rounded-md border border-white/15 text-white transition-colors"
+                  className="mb-3 ml-auto flex h-11 w-11 items-center justify-center rounded-full bg-cell text-white"
                   onClick={closeMobileMenu}
                   aria-label={t.nav.closeMenu}
                 >
-                  <XMarkIcon className="h-6" />
+                  <XMarkIcon className="h-5" />
                 </button>
 
                 <div className="mb-4 w-full">
@@ -91,17 +89,15 @@ export default function MobileMenu({
                 </div>
                 {categories.length ? (
                   <div className="mt-2 w-full">
-                    <p className="mb-1 text-xs font-medium uppercase tracking-wider text-white/50">
+                    <p className="mb-1 px-3 text-[13px] text-white/60">
                       {t.nav.categories}
                     </p>
                     <ul className="flex w-full flex-col">
                       {categories.map((category) => (
-                        <li
-                          className="py-2 text-lg text-white transition-colors hover:text-orange-400"
-                          key={category.handle || category.path}
-                        >
+                        <li key={category.handle || category.path}>
                           <Link
                             href={category.path}
+                            className="block rounded-[16px] px-3 py-3 text-2xl font-semibold tracking-[-0.04em] text-white transition-colors hover:bg-cell hover:text-orange-400"
                             prefetch={true}
                             onClick={closeMobileMenu}
                           >
@@ -114,18 +110,16 @@ export default function MobileMenu({
                       href={browsePath(locale)}
                       prefetch={true}
                       onClick={closeMobileMenu}
-                      className="mt-3 inline-flex items-center gap-2 rounded-full bg-orange-600 px-5 py-2.5 text-base font-semibold text-white transition-colors hover:bg-orange-700"
+                      className={pillClass("brand", "mt-3 w-full")}
                     >
-                      {t.nav.viewAllRopes}
-                      <ArrowRightIcon className="h-4 w-4" />
+                      <PillLabel>{t.nav.viewAllRopes}</PillLabel>
+                      <PillArrow />
                     </Link>
                   </div>
                 ) : null}
 
-                <div className="mt-6 w-full">
-                  <p className="mb-2 text-xs font-medium uppercase tracking-wider text-white/50">
-                    {t.nav.language}
-                  </p>
+                <div className="mt-4 flex w-full items-center justify-between pl-3">
+                  <p className="text-[13px] text-white/60">{t.nav.language}</p>
                   <LanguageSwitcher onSelect={closeMobileMenu} />
                 </div>
               </div>

@@ -15,7 +15,12 @@ export default async function SearchLayout({
 
   return (
     <>
-      <div className="mx-auto min-h-screen w-full max-w-(--breakpoint-2xl) px-4 pb-4">
+      {/* Tapa los productos que pasan entre el navbar flotante y los filtros */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 z-[25] h-[calc(var(--header-h)+24px)] bg-desk"
+      />
+      <div className="mx-auto min-h-screen w-full max-w-(--breakpoint-2xl) px-2.5 pt-28 pb-4 md:px-4 md:pt-32">
         <Suspense fallback={null}>
           <ChildrenWrapper>{children}</ChildrenWrapper>
         </Suspense>

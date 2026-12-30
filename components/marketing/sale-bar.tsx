@@ -44,7 +44,7 @@ export function SaleBar({ sale }: { sale: Sale }) {
     <aside
       aria-label={t.sale.ariaLabel}
       className={
-        "sticky top-0 z-50 border-b text-white " +
+        "border-b text-white " +
         (cyber
           ? "border-cyan-400/40 bg-gradient-to-r from-fuchsia-700 via-violet-700 to-cyan-600"
           : "border-orange-600/50 bg-black")

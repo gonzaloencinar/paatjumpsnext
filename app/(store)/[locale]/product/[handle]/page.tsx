@@ -154,34 +154,36 @@ export default async function ProductPage(props: {
           __html: JSON.stringify(breadcrumbJsonLd),
         }}
       />
-      <div className="mx-auto max-w-(--breakpoint-2xl) px-4">
-        <div className="flex flex-col rounded-lg border border-neutral-200 bg-white p-8 md:p-12 lg:flex-row lg:gap-8 dark:border-neutral-800 dark:bg-black">
-          <div className="h-full w-full basis-full lg:basis-4/6">
-            <Suspense
-              fallback={
-                <div className="relative aspect-square h-full max-h-[550px] w-full overflow-hidden" />
-              }
-            >
-              <Gallery
-                images={product.images.slice(0, 5).map((image: Image) => ({
-                  src: image.url,
-                  altText: image.altText,
-                }))}
-              />
-            </Suspense>
-          </div>
+      <div className="mx-1.5 mt-1.5 md:mx-2.5 md:mt-2.5">
+        <div className="glow-panel grain relative rounded-[20px] px-2 pt-20 pb-6 md:rounded-[24px] md:px-6 md:pt-24">
+          <div className="relative z-10 mx-auto flex max-w-(--breakpoint-xl) flex-col gap-8 lg:flex-row lg:items-start lg:gap-14">
+            <div className="w-full lg:basis-1/2">
+              <Suspense
+                fallback={
+                  <div className="relative aspect-square w-full overflow-hidden rounded-[20px] bg-cell" />
+                }
+              >
+                <Gallery
+                  images={product.images.slice(0, 5).map((image: Image) => ({
+                    src: image.url,
+                    altText: image.altText,
+                  }))}
+                />
+              </Suspense>
+            </div>
 
-          <div className="basis-full lg:basis-2/6">
-            <Suspense fallback={null}>
-              <ProductDescription product={product} />
-            </Suspense>
+            <div className="px-3 lg:sticky lg:top-(--header-h) lg:basis-1/2 lg:px-0 lg:py-6">
+              <Suspense fallback={null}>
+                <ProductDescription product={product} />
+              </Suspense>
+            </div>
           </div>
         </div>
         <RelatedProducts id={product.id} locale={locale} />
       </div>
       <Footer locale={locale} />
       {/* Deja sitio a la barra sticky de "Añadir al carrito" en móvil */}
-      <div aria-hidden className="h-20 md:hidden" />
+      <div aria-hidden className="h-24 md:hidden" />
     </>
   );
 }
@@ -194,9 +196,9 @@ async function RelatedProducts({ id, locale }: { id: string; locale: Locale }) {
   const t = getDictionary(locale);
 
   return (
-    <div className="py-8">
-      <h2 className="mb-4 text-2xl font-bold">{t.product.related}</h2>
-      <ul className="flex w-full gap-4 overflow-x-auto pt-1">
+    <div className="px-2 py-16 md:px-6 md:py-24">
+      <h2 className="display-2 mb-8">{t.product.related}</h2>
+      <ul className="flex w-full gap-2.5 overflow-x-auto [scrollbar-width:none]">
         {relatedProducts.map((product) => (
           <li
             key={product.handle}

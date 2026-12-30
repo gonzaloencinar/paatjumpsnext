@@ -12,9 +12,8 @@ import Link from "next/link";
 import { useActionState } from "react";
 
 const buttonClasses =
-  "flex h-10 items-center gap-1 rounded-full px-4 text-sm font-semibold text-white shadow-md ring-1 ring-black/10 backdrop-blur transition";
-const enabledClasses =
-  "bg-orange-600 hover:scale-105 hover:bg-orange-500 active:scale-95";
+  "flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-white transition duration-200";
+const enabledClasses = "bg-orange-600 hover:bg-orange-500 active:scale-95";
 
 // Compact "quick add" affordance shown on product grid tiles so shoppers can
 // drop a comba into the cart without opening its detail page. Rendered as a
@@ -39,7 +38,7 @@ export function QuickAddButton({ product }: { product: Product }) {
           aria-label={fill(t.cart.soldOutNamed, { title: product.title })}
           className={clsx(
             buttonClasses,
-            "cursor-not-allowed bg-neutral-900/70 text-white/40 ring-white/10",
+            "cursor-not-allowed bg-neutral-900/70 text-white/60",
           )}
         >
           {t.cart.soldOut}

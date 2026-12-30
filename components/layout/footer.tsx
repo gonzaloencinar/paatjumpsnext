@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import FooterMenu from "components/layout/footer-menu";
-import LogoIcon from "components/icons/logo";
+import LogoIcon from "components/icons/brand-logo";
 import { defaultLocale, localeHref, type Locale } from "lib/i18n/config";
 import {
   browsePath,
@@ -28,37 +28,32 @@ export default async function Footer({
     { title: "Blog", path: pagePath(locale, "blog") },
   ];
   const copyrightDate = new Date().getFullYear();
-  const skeleton =
-    "w-full h-6 animate-pulse rounded-sm bg-neutral-200 dark:bg-neutral-700";
+  const skeleton = "w-full h-6 animate-pulse rounded-sm bg-white/20";
   const copyrightName = COMPANY_NAME || SITE_NAME || "";
 
   return (
-    <footer className="mt-16 bg-orange-600 text-sm text-white/80 md:mt-0">
-      <div className="mx-auto flex w-full max-w-(--breakpoint-2xl) flex-col gap-6 px-4 py-12 text-sm md:flex-row md:gap-12">
-        <div>
-          <Link
-            className="flex items-center gap-2 text-black md:pt-1 dark:text-white"
-            href={localeHref(locale, "/")}
-            aria-label={SITE_NAME}
+    <footer className="mx-1.5 mt-16 mb-1.5 text-white md:mx-2.5 md:mb-2.5">
+      <Link
+        className="folder-tab [--tab:var(--color-orange-700)]"
+        href={localeHref(locale, "/")}
+        aria-label={SITE_NAME}
+      >
+        <LogoIcon className="h-6 w-auto" />
+      </Link>
+      <div className="glow-brand grain relative overflow-hidden rounded-[24px] rounded-tl-none px-6 pt-10 pb-7 md:px-14 md:pt-14">
+        <div className="relative z-10">
+          <Suspense
+            fallback={
+              <div className="flex h-[188px] w-[200px] flex-col gap-2">
+                <div className={skeleton} />
+                <div className={skeleton} />
+                <div className={skeleton} />
+              </div>
+            }
           >
-            <LogoIcon className="h-6 w-auto" />
-          </Link>
-        </div>
-        <Suspense
-          fallback={
-            <div className="flex h-[188px] w-[200px] flex-col gap-2">
-              <div className={skeleton} />
-              <div className={skeleton} />
-              <div className={skeleton} />
-            </div>
-          }
-        >
-          <FooterMenu menu={footerMenu} />
-        </Suspense>
-      </div>
-      <div className="border-t border-white/20 py-6 text-sm">
-        <div className="mx-auto flex w-full max-w-(--breakpoint-2xl) flex-col items-center gap-1 px-4 md:flex-row md:gap-0">
-          <p>
+            <FooterMenu menu={footerMenu} />
+          </Suspense>
+          <p className="mt-20 text-[13px] text-white/90 md:mt-28">
             &copy; {copyrightDate} {copyrightName}
             {copyrightName.length && !copyrightName.endsWith(".")
               ? "."

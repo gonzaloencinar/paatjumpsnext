@@ -94,7 +94,7 @@ export function AnnouncementBar({
   return (
     <aside
       aria-label={t.announcement.ariaLabel}
-      className="sticky top-0 z-50 bg-orange-600 text-white"
+      className="relative bg-linear-to-r from-orange-700 via-orange-600 to-orange-700 text-white"
     >
       <div className="mx-auto flex max-w-(--breakpoint-2xl) flex-col gap-2 px-4 py-2.5 pr-12 md:flex-row md:items-center md:justify-center md:gap-6">
         {status === "success" ? (
@@ -122,7 +122,7 @@ export function AnnouncementBar({
                   required
                   placeholder={t.announcement.emailPlaceholder}
                   aria-label={t.announcement.yourEmail}
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-white/30 bg-white/15 px-3 text-sm text-white placeholder:text-white/60 focus-visible:ring-white/60"
+                  className="h-9 min-w-0 flex-1 rounded-full border border-white/30 bg-white/15 px-4 text-sm text-white placeholder:text-white/60 focus-visible:ring-white/60"
                 />
                 {/* honeypot anti-bots: oculto para humanos */}
                 <input
@@ -136,7 +136,7 @@ export function AnnouncementBar({
                 <button
                   type="submit"
                   disabled={status === "sending"}
-                  className="h-9 shrink-0 rounded-lg bg-neutral-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-neutral-900 disabled:opacity-60"
+                  className="h-9 shrink-0 rounded-full bg-neutral-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-neutral-900 disabled:opacity-60"
                 >
                   {status === "sending"
                     ? t.announcement.sending
@@ -158,7 +158,7 @@ export function AnnouncementBar({
         type="button"
         aria-label={t.announcement.closeBar}
         onClick={() => setVisible(false)}
-        className="absolute top-2 right-2 rounded-md p-1.5 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
+        className="absolute top-2 right-2 rounded-full p-1.5 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
       >
         <XIcon className="size-4" aria-hidden />
       </button>

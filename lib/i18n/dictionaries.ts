@@ -56,6 +56,7 @@ const es = {
   },
   cart: {
     open: "Abrir carrito",
+    short: "Carrito",
     close: "Cerrar carrito",
     title: "Mi carrito",
     empty: "Tu carrito está vacío.",
@@ -298,6 +299,7 @@ const en = {
   },
   cart: {
     open: "Open cart",
+    short: "Cart",
     close: "Close cart",
     title: "My cart",
     empty: "Your cart is empty.",

@@ -22,11 +22,13 @@ export default function Error({ reset }: { reset: () => void }) {
   const t = getDictionary(useCookieLocale());
 
   return (
-    <div className="mx-auto my-4 flex max-w-xl flex-col rounded-lg border border-neutral-200 bg-white p-8 md:p-12 dark:border-neutral-800 dark:bg-black">
-      <h2 className="text-xl font-bold">{t.error.title}</h2>
+    <div className="mx-2.5 mt-28 mb-12 flex max-w-xl flex-col rounded-[24px] bg-panel p-8 sm:mx-auto md:p-12">
+      <h2 className="text-3xl font-semibold tracking-[-0.045em]">
+        {t.error.title}
+      </h2>
       <p className="my-2">{t.error.message}</p>
       <button
-        className="mx-auto mt-4 flex w-full items-center justify-center rounded-full bg-orange-600 p-4 tracking-wide text-white hover:opacity-90"
+        className="mx-auto mt-4 flex w-full items-center justify-center rounded-full bg-orange-600 p-4 font-medium text-white transition-colors hover:bg-orange-500"
         onClick={() => reset()}
       >
         {t.error.retry}

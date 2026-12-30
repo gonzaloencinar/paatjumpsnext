@@ -19,10 +19,8 @@ export function FooterMenuItem({ item }: { item: Menu }) {
       <Link
         href={item.path}
         className={clsx(
-          "block p-2 text-lg transition-colors hover:text-white md:inline-block md:text-sm",
-          {
-            "text-white": active,
-          },
+          "block py-1 text-[clamp(1.75rem,3.300vw,3rem)] leading-[1.1] font-semibold tracking-[-0.05em] transition-opacity hover:opacity-100",
+          active ? "opacity-100" : "opacity-85",
         )}
       >
         {item.title}
@@ -36,7 +34,7 @@ export default function FooterMenu({ menu }: { menu: Menu[] }) {
 
   return (
     <nav>
-      <ul className="flex flex-row flex-wrap gap-x-4">
+      <ul className="flex flex-col flex-wrap gap-x-10 md:flex-row">
         {menu.map((item: Menu) => {
           return <FooterMenuItem key={item.title} item={item} />;
         })}

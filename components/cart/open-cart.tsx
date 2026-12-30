@@ -1,27 +1,31 @@
-import { ShoppingCartIcon } from "@heroicons/react/24/outline";
+import { ShoppingBagIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 
 export default function OpenCart({
   className,
+  label,
   quantity,
 }: {
   className?: string;
+  label: string;
   quantity?: number;
 }) {
   return (
-    <div className="relative flex h-11 w-11 items-center justify-center rounded-md border border-neutral-200 text-black transition-colors dark:border-neutral-700 dark:text-white">
-      <ShoppingCartIcon
+    <span
+      className={clsx(
+        "flex h-[42px] items-center gap-2.5 rounded-full bg-white p-1 text-sm font-medium text-neutral-950 transition-colors hover:bg-white/90 md:pl-4",
+        className,
+      )}
+    >
+      <span className="hidden md:block">{label}</span>
+      <span
         className={clsx(
-          "h-4 transition-all ease-in-out hover:scale-110",
-          className,
+          "grid size-[34px] place-items-center rounded-full text-white tabular-nums",
+          quantity ? "bg-orange-600 font-semibold" : "bg-neutral-950",
         )}
-      />
-
-      {quantity ? (
-        <div className="absolute right-0 top-0 -mr-2 -mt-2 h-4 w-4 rounded-sm bg-orange-600 text-[11px] font-medium text-white">
-          {quantity}
-        </div>
-      ) : null}
-    </div>
+      >
+        {quantity ? quantity : <ShoppingBagIcon className="size-4" />}
+      </span>
+    </span>
   );
 }

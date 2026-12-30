@@ -17,10 +17,10 @@ export function StickyAddToCart({ product }: { product: Product }) {
   const disabled = !product.availableForSale || !selectedVariantId;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-neutral-950/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+    <div className="fixed inset-x-2.5 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 rounded-full bg-[#292524]/90 backdrop-blur-lg md:hidden">
       <form
         action={action}
-        className="flex items-center justify-between gap-4 px-4 py-3"
+        className="flex items-center justify-between gap-4 py-1.5 pr-1.5 pl-6"
       >
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-white">
@@ -39,7 +39,7 @@ export function StickyAddToCart({ product }: { product: Product }) {
             product.availableForSale ? t.cart.addToCart : t.cart.soldOut
           }
           className={clsx(
-            "flex-none rounded-full bg-orange-600 px-6 py-3 text-sm font-semibold text-white transition",
+            "flex-none rounded-full bg-orange-600 px-5 py-3.5 text-sm font-medium text-white transition",
             disabled
               ? "cursor-not-allowed opacity-60"
               : "hover:bg-orange-500 active:scale-[0.98]",

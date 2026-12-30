@@ -27,7 +27,7 @@ export function FreeShippingProgress({
   }).format(remaining);
 
   return (
-    <div className="mb-2 rounded-lg border border-neutral-200 p-3 dark:border-neutral-700">
+    <div className="mb-2 rounded-[18px] bg-cell p-4">
       {qualified ? (
         <p className="text-sm font-medium">
           {t.cart.freeShippingUnlockedPrefix}{" "}
@@ -47,9 +47,9 @@ export function FreeShippingProgress({
         </p>
       )}
 
-      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-700">
+      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
         <div
-          className="h-full rounded-full bg-orange-600 transition-all duration-500 ease-out"
+          className="h-full rounded-full bg-linear-to-r from-orange-600 to-orange-400 transition-all duration-500 ease-out"
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -58,7 +58,7 @@ export function FreeShippingProgress({
         <button
           type="button"
           onClick={onContinue}
-          className="mt-3 block w-full rounded-full border border-orange-600 p-2 text-center text-sm font-medium text-orange-500 transition-colors hover:bg-orange-600 hover:text-white"
+          className="mt-3 block w-full rounded-full bg-white/10 p-2.5 text-center text-sm font-medium text-white transition-colors hover:bg-white/15"
         >
           {t.cart.addMoreItems}
         </button>

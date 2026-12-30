@@ -39,7 +39,7 @@ export default function LanguageSwitcher({
   return (
     <div
       className={clsx(
-        "inline-flex items-center gap-0.5 rounded-full border border-white/15 py-0.5 pl-2 pr-0.5",
+        "inline-flex items-center h-[38px] gap-0.5 rounded-full bg-black/25 py-1 pl-2.5 pr-1",
         className,
       )}
       role="group"
@@ -54,7 +54,7 @@ export default function LanguageSwitcher({
             <span
               key={loc}
               aria-current="true"
-              className="rounded-full bg-white/10 px-2 py-1 text-xs font-semibold text-white"
+              className="rounded-full bg-white/15 px-2.5 py-1.5 text-xs font-semibold text-white"
             >
               {code}
             </span>
@@ -68,7 +68,7 @@ export default function LanguageSwitcher({
             hrefLang={loc}
             aria-label={name}
             onClick={() => persist(loc)}
-            className="rounded-full px-2 py-1 text-xs font-medium text-white/60 transition-colors hover:text-orange-400"
+            className="rounded-full px-2.5 py-1.5 text-xs font-medium text-white/60 transition-colors hover:text-orange-400"
           >
             {code}
           </Link>

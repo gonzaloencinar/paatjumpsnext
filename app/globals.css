@@ -185,17 +185,209 @@ button {
   --sidebar-ring: oklch(0.646 0.222 41.116);
 }
 
+/* ── Tienda: sistema visual (referencia encinare.com, en oscuro) ──
+   "Escritorio" casi negro (--desk) con paneles redondeados encima (--panel),
+   navbar píldora flotante, pestañas de carpeta y titulares muy apretados.
+   Solo bajo html.store: el admin comparte este CSS y no debe cambiar. */
+@theme inline {
+  --color-desk: var(--desk);
+  --color-panel: var(--panel);
+  --color-cell: var(--cell);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.store {
+  --glow-core: var(--color-orange-400);
+  --desk: #080706;
+  --panel: #161413;
+  --cell: #211e1d;
+  --background: var(--desk);
+  --card: var(--panel);
+  --popover: var(--panel);
+  --muted: var(--cell);
+  --radius: 0.875rem;
+  /* Lo que ocupa la cabecera fija: barra (medida en SiteHeader) + navbar. */
+  --header-h: calc(var(--bar-h, 0px) + 84px);
+}
+html.store body {
+  letter-spacing: -0.02em;
+  -webkit-font-smoothing: antialiased;
+}
+
+@utility display-1 {
+  font-size: clamp(2.5rem, 4.7vw, 4.75rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+@utility display-2 {
+  font-size: clamp(1.9rem, 3.3vw, 3rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+
+/* Pestaña de carpeta: se funde con el panel de debajo por la curva cóncava. */
+@utility folder-tab {
+  --tab: var(--panel);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 16px 16px 0 0;
+  background: var(--tab);
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    width: 16px;
+    height: 16px;
+  }
+  &::before {
+    left: -16px;
+    background: radial-gradient(
+      circle at 0 0,
+      transparent 15.5px,
+      var(--tab) 16px
+    );
+  }
+  &::after {
+    right: -16px;
+    background: radial-gradient(
+      circle at 100% 0,
+      transparent 15.5px,
+      var(--tab) 16px
+    );
+  }
+  &:first-child::before {
+    display: none;
+  }
+}
+
+/* Texto que rueda en hover (components/pill.tsx) */
+.pill-roll {
+  display: block;
+  height: 1.3em;
+  line-height: 1.3;
+  overflow: hidden;
+}
+.pill-roll > span {
+  display: block;
+  transition: transform 0.45s var(--ease-out-expo);
+}
+.pill-roll > span::after {
+  content: attr(data-text) / "";
+  display: block;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .group\/pill:hover .pill-roll > span {
+    transform: translateY(-50%);
+  }
+}
+
+/* ── Gradientes ──
+   Mezclados en oklab (sin el marrón sucio del sRGB) y con muchas paradas para
+   que caigan suave. Usan --color-orange-*, así que las skins de campaña los
+   recolorean solas. `grain` añade ruido fino, que elimina el banding. */
+@utility glow-hero {
+  --gx: 50%;
+  --gy: 27%;
+  --gw: 95%;
+  --gh: 40%;
+  background-color: var(--panel);
+  background-image:
+    radial-gradient(
+      var(--gw) var(--gh) at var(--gx) var(--gy) in oklab,
+      color-mix(in oklab, var(--glow-core) 92%, transparent) 0%,
+      color-mix(in oklab, var(--color-orange-500) 80%, transparent) 18%,
+      color-mix(in oklab, var(--color-orange-600) 56%, transparent) 38%,
+      color-mix(in oklab, var(--color-orange-600) 28%, transparent) 58%,
+      color-mix(in oklab, var(--color-orange-700) 10%, transparent) 78%,
+      transparent 100%
+    ),
+    radial-gradient(
+      70% 60% at 105% 112% in oklab,
+      color-mix(in oklab, var(--color-orange-600) 60%, transparent) 0%,
+      color-mix(in oklab, var(--color-orange-700) 24%, transparent) 45%,
+      transparent 100%
+    ),
+    radial-gradient(
+      55% 55% at -8% 112% in oklab,
+      color-mix(in oklab, var(--color-orange-700) 34%, transparent) 0%,
+      color-mix(in oklab, var(--color-orange-700) 10%, transparent) 50%,
+      transparent 100%
+    );
+  @media (width >= 48rem) {
+    --gx: 73%;
+    --gy: 50%;
+    --gw: 42%;
+    --gh: 68%;
+  }
+}
+@utility glow-brand {
+  background-color: var(--color-orange-700);
+  background-image:
+    radial-gradient(
+      75% 150% at 100% 115% in oklab,
+      var(--color-orange-400) 0%,
+      color-mix(in oklab, var(--color-orange-500) 75%, transparent) 38%,
+      transparent 100%
+    ),
+    linear-gradient(
+      100deg in oklab,
+      var(--color-orange-700) 22%,
+      var(--color-orange-600) 100%
+    );
+}
+@utility glow-panel {
+  background-color: var(--panel);
+  background-image: radial-gradient(
+    60% 70% at 100% 0% in oklab,
+    color-mix(in oklab, var(--color-orange-600) 20%, transparent) 0%,
+    color-mix(in oklab, var(--color-orange-700) 7%, transparent) 50%,
+    transparent 100%
+  );
+}
+@utility grain {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.35;
+    mix-blend-mode: soft-light;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+@utility fade-x {
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 8%,
+    #000 92%,
+    transparent
+  );
+}
+
 /* ── Skins de campaña (data-skin en <html>, lo pone el layout según lib/sale.ts) ──
    Las utilidades de Tailwind v4 leen var(--color-orange-*), así que remapear
    esas variables recolorea TODOS los acentos de marca (CTAs, precios, hovers)
    sin tocar componentes.
    - black-friday: se queda el naranja de marca sobre negro puro.
    - cyber-monday: neón — primario fucsia, hovers/acentos suaves en cian. */
-html[data-skin="black-friday"] body {
-  background-color: #000;
+html.store[data-skin="black-friday"] {
+  --desk: #000;
 }
 
-html[data-skin="cyber-monday"] {
+html.store[data-skin="cyber-monday"] {
+  /* orange-400 es cian aquí: en el centro del brillo haría una mancha */
+  --glow-core: oklch(74% 0.238 322.16); /* fuchsia-400 */
   --color-orange-300: oklch(86.5% 0.127 207.078); /* cyan-300 */
   --color-orange-400: oklch(78.9% 0.154 211.53); /* cyan-400 */
   --color-orange-500: oklch(66.7% 0.295 322.15); /* fuchsia-500 */

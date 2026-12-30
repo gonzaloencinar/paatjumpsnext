@@ -74,7 +74,7 @@ export default async function BlogPostPage(props: {
       >
         ← {t.blog.backToBlog}
       </Link>
-      <h1 className="mt-4 mb-3 text-4xl font-bold sm:text-5xl">{post.title}</h1>
+      <h1 className="display-1 mt-4 mb-5">{post.title}</h1>
       <p className="mb-10 text-sm text-white/50">
         {post.published_at
           ? `${t.blog.publishedPrefix} ${dateFormat.format(new Date(post.published_at))} · `
@@ -86,7 +86,7 @@ export default async function BlogPostPage(props: {
         <img
           src={post.cover_image_url}
           alt={post.title}
-          className="mb-10 w-full rounded-2xl"
+          className="mb-10 w-full rounded-[24px]"
           loading="lazy"
         />
       ) : null}

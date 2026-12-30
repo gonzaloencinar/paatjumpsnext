@@ -87,34 +87,46 @@ export function RefineBar({
   const countLabel = `${resultCount} ${noun}`;
 
   return (
-    <div className="sticky top-0 z-30 -mx-4 mb-6 border-b border-border/80 bg-background/85 px-4 backdrop-blur-md">
+    // `contents`: así solo la fila de controles es sticky y su límite es toda la
+    // sección de productos, no esta barra. Las pestañas se van con el scroll.
+    <div className="contents">
       {/* Tipo de comba (categories) */}
       {categories.length > 1 && (
-        <div className="flex items-center gap-2 overflow-x-auto pt-4 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <span className="shrink-0 pr-1 text-xs font-medium tracking-wide text-white/55 uppercase">
-            {t.search.type}
-          </span>
+        <nav
+          aria-label={t.search.type}
+          className="flex overflow-x-auto [scrollbar-width:none]"
+        >
           {categories.map((category) => {
-            const href = category.path;
-            const active = pathname === href;
+            const active = pathname === category.path;
             return (
-              <Button
+              <Link
                 key={category.path}
-                variant={active ? "default" : "outline"}
-                size="sm"
-                className="shrink-0 rounded-full"
-                nativeButton={false}
-                render={<Link href={href} scroll={false} />}
+                href={category.path}
+                scroll={false}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "text-sm font-medium whitespace-nowrap transition-colors",
+                  active
+                    ? "folder-tab text-white"
+                    : "flex h-[46px] flex-none items-center px-5 text-white/65 hover:text-orange-400",
+                )}
               >
                 {category.title}
-              </Button>
+              </Link>
             );
           })}
-        </div>
+        </nav>
       )}
 
       {/* Count + controls */}
-      <div className="flex items-center justify-between gap-3 py-3">
+      <div
+        className={cn(
+          "sticky top-(--header-h) z-30 mb-2.5 flex items-center justify-between gap-3 rounded-[20px] bg-panel py-2.5 pr-3 pl-5",
+          categories.length > 1 &&
+            categories[0]?.path === pathname &&
+            "rounded-tl-none",
+        )}
+      >
         <p className="text-sm text-white/60">
           <span className="font-semibold text-white tabular-nums">
             {resultCount}
@@ -273,7 +285,7 @@ export function RefineBar({
       </div>
 
       {/* Active filter chips */}
-      <ActiveFilters facets={facets} className="pb-4" />
+      <ActiveFilters facets={facets} className="px-2 pt-1 pb-4" />
     </div>
   );
 }

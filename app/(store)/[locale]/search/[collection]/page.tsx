@@ -91,12 +91,10 @@ export default async function CategoryPage(props: {
         faqs={faqs}
         productHandles={products.map((p) => p.handle)}
       />
-      <header className="mt-2 mb-5 max-w-3xl">
-        <h1 className="text-3xl font-bold tracking-tight">
-          {collection.title}
-        </h1>
+      <header className="mb-10 max-w-3xl px-2">
+        <h1 className="display-2">{collection.title}</h1>
         {collection.description ? (
-          <p className="mt-2 text-white/70 text-pretty">
+          <p className="mt-4 max-w-2xl text-[17px] text-white/70 text-pretty">
             {collection.description}
           </p>
         ) : null}
@@ -109,29 +107,28 @@ export default async function CategoryPage(props: {
       {products.length === 0 ? (
         <p className="py-3 text-lg">{t.search.noMatchFilters}</p>
       ) : (
-        <Grid className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        <Grid className="gap-2.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           <ProductGridItems products={products} />
         </Grid>
       )}
       {faqs.length > 0 ? (
-        <section className="mx-auto mt-16 max-w-3xl">
-          <h2 className="text-2xl font-bold tracking-tight">
-            {t.collection.faqHeading}
-          </h2>
-          <div className="mt-4 border-y border-white/10">
+        <section className="mx-auto mt-24 max-w-3xl">
+          <h2 className="display-2 text-center">{t.collection.faqHeading}</h2>
+          <div className="mt-8 grid gap-1.5">
             {faqs.map((faq) => (
-              <details
-                key={faq.q}
-                className="group border-b border-white/10 py-4 last:border-b-0"
-              >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-white [&::-webkit-details-marker]:hidden">
+              <details key={faq.q} className="group rounded-[20px] bg-panel">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-[20px] py-4 pr-4 pl-6 font-medium text-white [&::-webkit-details-marker]:hidden">
                   {faq.q}
-                  <PlusIcon
+                  <span
                     aria-hidden
-                    className="h-4 w-4 shrink-0 text-orange-400 transition-transform group-open:rotate-45"
-                  />
+                    className="grid size-8 shrink-0 place-items-center rounded-full bg-cell transition-transform duration-500 ease-(--ease-out-expo) group-open:rotate-[135deg]"
+                  >
+                    <PlusIcon className="size-4" />
+                  </span>
                 </summary>
-                <p className="mt-2 pr-8 text-white/70 text-pretty">{faq.a}</p>
+                <p className="pr-14 pb-5 pl-6 text-white/70 text-pretty">
+                  {faq.a}
+                </p>
               </details>
             ))}
           </div>

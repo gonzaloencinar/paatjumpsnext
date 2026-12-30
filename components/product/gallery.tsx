@@ -29,11 +29,11 @@ export function Gallery({
     imageIndex === 0 ? images.length - 1 : imageIndex - 1;
 
   const buttonClassName =
-    "h-full px-6 transition-all ease-in-out hover:scale-110 hover:text-black dark:hover:text-white flex items-center justify-center";
+    "h-full rounded-full px-5 transition-colors hover:text-orange-400 flex items-center justify-center";
 
   return (
     <form>
-      <div className="relative aspect-square h-full max-h-[550px] w-full overflow-hidden">
+      <div className="relative aspect-square w-full overflow-hidden rounded-[20px] bg-cell">
         {images[imageIndex] && (
           <Image
             className="h-full w-full object-contain"
@@ -46,8 +46,8 @@ export function Gallery({
         )}
 
         {images.length > 1 ? (
-          <div className="absolute bottom-[15%] flex w-full justify-center">
-            <div className="mx-auto flex h-11 items-center rounded-full border border-white bg-neutral-50/80 text-white/70 backdrop-blur-sm dark:border-black dark:bg-neutral-900/80">
+          <div className="absolute right-3 bottom-3 flex">
+            <div className="flex h-11 items-center rounded-full bg-black/65 text-white backdrop-blur-md">
               <button
                 formAction={() => updateImage(previousImageIndex.toString())}
                 aria-label={t.product.previousImage}
@@ -55,7 +55,7 @@ export function Gallery({
               >
                 <ArrowLeftIcon className="h-5" />
               </button>
-              <div className="mx-1 h-6 w-px bg-white/30"></div>
+              <div className="h-4 w-px bg-white/30"></div>
               <button
                 formAction={() => updateImage(nextImageIndex.toString())}
                 aria-label={t.product.nextImage}
@@ -69,22 +69,22 @@ export function Gallery({
       </div>
 
       {images.length > 1 ? (
-        <ul className="my-12 flex items-center flex-wrap justify-center gap-2 overflow-auto py-1 lg:mb-0">
+        <ul className="mt-2 grid grid-cols-5 gap-2 p-1">
           {images.map((image, index) => {
             const isActive = index === imageIndex;
 
             return (
-              <li key={image.src} className="h-20 w-20">
+              <li key={image.src} className="aspect-square">
                 <button
                   formAction={() => updateImage(index.toString())}
                   aria-label={t.product.selectImage}
-                  className="h-full w-full"
+                  className="h-full w-full rounded-[22px]"
                 >
                   <GridTileImage
                     alt={image.altText}
                     src={image.src}
-                    width={80}
-                    height={80}
+                    width={160}
+                    height={160}
                     active={isActive}
                   />
                 </button>

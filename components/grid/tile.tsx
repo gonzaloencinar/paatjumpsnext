@@ -21,18 +21,17 @@ export function GridTileImage({
   return (
     <div
       className={clsx(
-        "group flex h-full w-full items-center justify-center overflow-hidden rounded-lg border bg-white hover:border-orange-500 dark:bg-black",
+        "group flex h-full w-full items-center justify-center overflow-hidden rounded-[22px] bg-panel",
         {
-          relative: label,
-          "border-2 border-orange-500": active,
-          "border-neutral-200 dark:border-neutral-800": !active,
+          "relative outline-1 -outline-offset-1 outline-white/[0.06]": label,
+          "outline-2 outline-offset-2 outline-orange-500": active,
         },
       )}
     >
       {props.src ? (
         <Image
           className={clsx("relative h-full w-full object-contain", {
-            "transition duration-300 ease-in-out group-hover:scale-105":
+            "transition-transform duration-700 ease-(--ease-out-expo) group-hover:scale-[1.04]":
               isInteractive,
           })}
           {...props}
