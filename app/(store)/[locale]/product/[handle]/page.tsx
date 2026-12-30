@@ -182,8 +182,6 @@ export default async function ProductPage(props: {
         <RelatedProducts id={product.id} locale={locale} />
       </div>
       <Footer locale={locale} />
-      {/* Deja sitio a la barra sticky de "Añadir al carrito" en móvil */}
-      <div aria-hidden className="h-24 md:hidden" />
     </>
   );
 }
