@@ -2,7 +2,7 @@ import { reviewFamily } from "@/convex/lib/reviewDefs";
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
 import { homePath, productPath } from "@/lib/i18n/routes";
 import { feedError, feedItemId, xmlResponse, xmlTag } from "@/lib/merchant";
-import { FEED_COUNTRIES, shippingZone } from "@/lib/shipping";
+import { shippingZone } from "@/lib/shipping";
 import { getProducts } from "@/lib/shopify";
 import type { Product } from "@/lib/shopify/types";
 import { baseUrl } from "@/lib/utils";
@@ -15,8 +15,22 @@ const BRAND = "Paat Jumps";
 // Artículos deportivos > Ejercicio y fitness > Cardio > Combas
 const GOOGLE_CATEGORY = "2614";
 
-function shipping(price: number) {
-  return FEED_COUNTRIES.map((country) => {
+// Países de cada idioma: toda la Unión Europea, cada país una sola vez. Los que
+// no tienen su idioma en la tienda, o tienen varios, van en inglés. Google
+// enseña el artículo donde tiene envío, así que cada archivo solo lleva los
+// suyos. Debe coincidir con las fuentes de datos de Merchant Center.
+const COUNTRIES: Record<Locale, string[]> = {
+  es: ["ES"],
+  pt: ["PT"],
+  fr: ["FR"],
+  it: ["IT"],
+  de: ["DE", "AT"],
+  nl: ["NL"],
+  en: "BE LU IE SE DK FI PL CZ SK HU RO BG GR HR SI EE LV LT CY MT".split(" "),
+};
+
+function shipping(price: number, locale: Locale) {
+  return COUNTRIES[locale].map((country) => {
     const zone = shippingZone(country, null)!;
     const cost = price >= zone.threshold ? 0 : zone.estimated;
     return `<g:shipping>${xmlTag("g:country", country)}${xmlTag("g:price", `${cost.toFixed(2)} EUR`)}</g:shipping>`;
@@ -68,7 +82,7 @@ function items(product: Product, locale: Locale) {
       xmlTag("g:google_product_category", GOOGLE_CATEGORY),
       // Para separar campañas por modelo.
       xmlTag("g:custom_label_0", reviewFamily(product.handle)),
-      ...shipping(price),
+      ...shipping(price, locale),
       "</item>",
     ]
       .filter(Boolean)
