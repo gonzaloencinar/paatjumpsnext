@@ -1,0 +1,19 @@
+{
+  "families": {
+    "segmentada": {
+      "collectionHandle": "combas-segmentadas",
+      "collectionId": "gid://shopify/Collection/682481418572",
+      "tag": "Segmentada",
+      "unitPrice": 34.9,
+      "packs": { "2": 44.9, "3": 59.9 }
+    },
+    "pvc": {
+      "collectionHandle": "combas-pvc",
+      "collectionId": "gid://shopify/Collection/682482073932",
+      "tag": "PVC",
+      "unitPrice": 24.9,
+      "packs": { "2": 36.9, "3": 46.9 }
+    }
+  },
+  "mixPrice": 49.9
+}

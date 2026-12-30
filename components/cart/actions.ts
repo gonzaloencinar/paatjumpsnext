@@ -41,6 +41,32 @@ export async function addItem(
   }
 }
 
+// Varias combas de golpe (packs). Una sola llamada para que Shopify calcule el
+// descuento del pack de una vez.
+export async function addItems(prevState: any, variantIds: string[]) {
+  if (!variantIds.length || variantIds.length > 10) {
+    return "Error adding items to cart";
+  }
+
+  const quantities = new Map<string, number>();
+  for (const id of variantIds) {
+    quantities.set(id, (quantities.get(id) ?? 0) + 1);
+  }
+
+  try {
+    await addToCart(
+      [...quantities].map(([merchandiseId, quantity]) => ({
+        merchandiseId,
+        quantity,
+      })),
+    );
+    updateTag(TAGS.cart);
+    after(trackStorefrontCart);
+  } catch (e) {
+    return "Error adding items to cart";
+  }
+}
+
 export async function removeItem(prevState: any, merchandiseId: string) {
   try {
     const cart = await getCart();

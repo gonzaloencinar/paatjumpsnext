@@ -1,8 +1,7 @@
-import { AddToCart } from "components/cart/add-to-cart";
-import { StickyAddToCart } from "components/cart/sticky-add-to-cart";
 import Price from "components/price";
 import Prose from "components/prose";
 import { Product } from "lib/shopify/types";
+import { BuyBox } from "./buy-box";
 import { VariantSelector } from "./variant-selector";
 
 export function ProductDescription({ product }: { product: Product }) {
@@ -21,14 +20,13 @@ export function ProductDescription({ product }: { product: Product }) {
         </div>
       </div>
       <VariantSelector options={product.options} variants={product.variants} />
+      <BuyBox product={product} />
       {product.descriptionHtml ? (
         <Prose
-          className="mb-8 text-base leading-[1.6] dark:text-white/75"
+          className="mt-8 text-base leading-[1.6] dark:text-white/75"
           html={product.descriptionHtml}
         />
       ) : null}
-      <AddToCart product={product} />
-      <StickyAddToCart product={product} />
     </>
   );
 }

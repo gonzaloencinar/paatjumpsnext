@@ -17,12 +17,15 @@ export type CartProduct = {
   handle: string;
   title: string;
   featuredImage: Image;
+  tags?: string[];
 };
 
 export type CartItem = {
   id: string | undefined;
   quantity: number;
   cost: {
+    // Antes y después de los descuentos de línea (packs, lib/packs.ts).
+    subtotalAmount?: Money;
     totalAmount: Money;
   };
   merchandise: {
@@ -129,6 +132,8 @@ export type ShopifyProduct = {
   title: string;
   description: string;
   descriptionHtml: string;
+  // Metafield custom.color (traducido según el idioma).
+  color?: { value: string } | null;
   options: ProductOption[];
   priceRange: {
     maxVariantPrice: Money;

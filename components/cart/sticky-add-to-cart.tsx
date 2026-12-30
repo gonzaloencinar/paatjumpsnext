@@ -1,9 +1,10 @@
 "use client";
 
 import clsx from "clsx";
-import { useAddToCartForm } from "components/cart/add-to-cart";
-import { useDictionary } from "components/i18n/locale-context";
+import type { AddToCartForm } from "components/cart/add-to-cart";
+import { useDictionary, useLocale } from "components/i18n/locale-context";
 import Price from "components/price";
+import { formatEuros } from "lib/i18n/money";
 import { Product } from "lib/shopify/types";
 
 /**
@@ -11,8 +12,18 @@ import { Product } from "lib/shopify/types";
  * "Añadir al carrito", visible without scrolling past the gallery.
  * Desktop already shows the main button above the fold, so it's hidden there.
  */
-export function StickyAddToCart({ product }: { product: Product }) {
-  const { selectedVariantId, message, action } = useAddToCartForm(product);
+export function StickyAddToCart({
+  product,
+  form,
+  pack,
+}: {
+  product: Product;
+  form: AddToCartForm;
+  // Pack elegido en la ficha: sustituye al título y al precio de la comba.
+  pack?: { title: string; total: number };
+}) {
+  const { selectedVariantId, message, label, action } = form;
+  const locale = useLocale();
   const t = useDictionary();
   const disabled = !product.availableForSale || !selectedVariantId;
 
@@ -24,20 +35,24 @@ export function StickyAddToCart({ product }: { product: Product }) {
       >
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-white">
-            {product.title}
+            {pack?.title ?? product.title}
           </p>
-          <Price
-            className="text-sm text-white/70"
-            amount={product.priceRange.maxVariantPrice.amount}
-            sale
-            currencyCode={product.priceRange.maxVariantPrice.currencyCode}
-          />
+          {pack ? (
+            <p className="text-sm text-white/70">
+              {formatEuros(locale, pack.total)}
+            </p>
+          ) : (
+            <Price
+              className="text-sm text-white/70"
+              amount={product.priceRange.maxVariantPrice.amount}
+              sale
+              currencyCode={product.priceRange.maxVariantPrice.currencyCode}
+            />
+          )}
         </div>
         <button
           disabled={disabled}
-          aria-label={
-            product.availableForSale ? t.cart.addToCart : t.cart.soldOut
-          }
+          aria-label={product.availableForSale ? label : t.cart.soldOut}
           className={clsx(
             "flex-none rounded-full bg-orange-600 px-5 py-3.5 text-sm font-medium text-white transition",
             disabled

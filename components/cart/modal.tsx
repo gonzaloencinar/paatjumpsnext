@@ -8,8 +8,10 @@ import LoadingDots from "components/loading-dots";
 import Price from "components/price";
 import { DEFAULT_OPTION } from "lib/constants";
 import { localeTag } from "lib/i18n/config";
+import { fill } from "lib/i18n/dictionaries";
 import { productPath } from "lib/i18n/routes";
-import { HIGH_THRESHOLD } from "lib/shipping";
+import { cartRopeCounts } from "lib/packs";
+import { ES_MAINLAND_THRESHOLD, HIGH_THRESHOLD } from "lib/shipping";
 import { createUrl } from "lib/utils";
 import Image from "next/image";
 import Link from "next/link";
@@ -17,6 +19,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { createCartAndSetCookie, redirectToCheckout } from "./actions";
 import { useCart } from "./cart-context";
+import { CartUpsell } from "./cart-upsell";
 import { DeleteItemButton } from "./delete-item-button";
 import { EditItemQuantityButton } from "./edit-item-quantity-button";
 import { FreeShippingProgress } from "./free-shipping-progress";
@@ -28,7 +31,7 @@ type MerchandiseSearchParams = {
 };
 
 export default function CartModal() {
-  const { cart, updateCartItem } = useCart();
+  const { cart, updateCartItem, addCartItem } = useCart();
   const locale = useLocale();
   const t = useDictionary();
   // Zona de envío según geo-IP (lib/shipping.ts): Península/Baleares gratis
@@ -37,9 +40,10 @@ export default function CartModal() {
   const zone = useShippingZone();
   const showFreeShipping = zone !== null;
 
-  const subtotal = cart ? Number(cart.cost.subtotalAmount.amount) : 0;
+  // Shopify mide el umbral con el importe ya rebajado por packs y códigos.
+  const shippingBase = cart ? Number(cart.cost.totalAmount.amount) : 0;
   const currencyCode = cart?.cost.subtotalAmount.currencyCode ?? "EUR";
-  const qualifiesFreeShipping = zone !== null && subtotal >= zone.threshold;
+  const qualifiesFreeShipping = zone !== null && shippingBase >= zone.threshold;
   // Código promocional aplicado al carrito (llegó por enlace ?code=… o pegado).
   const appliedCode =
     cart?.discountCodes?.find((d) => d.applicable)?.code ?? null;
@@ -54,6 +58,23 @@ export default function CartModal() {
   const automaticAmount = sumAmounts(automaticAllocations);
   const automaticTitle = automaticAllocations[0]?.title ?? null;
   const discountAmount = sumAmounts(allocations.filter((a) => !isAutomatic(a)));
+  // Ahorro de los packs (lib/packs.ts): descuentos de línea de Shopify.
+  const listTotal = (cart?.lines ?? []).reduce(
+    (sum, l) =>
+      sum + Number((l.cost.subtotalAmount ?? l.cost.totalAmount).amount),
+    0,
+  );
+  const packAmount =
+    listTotal -
+    (cart?.lines ?? []).reduce(
+      (sum, l) => sum + Number(l.cost.totalAmount.amount),
+      0,
+    );
+  // Con una comba en el carrito, cualquier pack supera los 35 € peninsulares.
+  const ropes = cartRopeCounts(cart?.lines ?? []);
+  const packReachesShipping =
+    zone?.threshold === ES_MAINLAND_THRESHOLD &&
+    ropes.segmentada + ropes.pvc > 0;
   const formatMoney = (value: number) =>
     new Intl.NumberFormat(localeTag(locale), {
       style: "currency",
@@ -173,7 +194,7 @@ export default function CartModal() {
                                 />
                               </div>
                               <div className="flex flex-row">
-                                <div className="relative h-16 w-16 overflow-hidden rounded-[12px] bg-panel">
+                                <div className="relative h-16 w-16 flex-none overflow-hidden rounded-[12px] bg-panel">
                                   <Image
                                     className="h-full w-full object-cover"
                                     width={64}
@@ -207,13 +228,20 @@ export default function CartModal() {
                                 </Link>
                               </div>
                               <div className="flex h-16 flex-col justify-between">
-                                <Price
-                                  className="flex justify-end space-y-2 text-right text-sm"
-                                  amount={item.cost.totalAmount.amount}
-                                  currencyCode={
-                                    item.cost.totalAmount.currencyCode
-                                  }
-                                />
+                                <div className="text-right text-sm">
+                                  {item.cost.subtotalAmount &&
+                                  Number(item.cost.subtotalAmount.amount) >
+                                    Number(item.cost.totalAmount.amount) ? (
+                                    <s className="mr-1.5 text-white/60">
+                                      {formatMoney(
+                                        Number(item.cost.subtotalAmount.amount),
+                                      )}
+                                    </s>
+                                  ) : null}
+                                  {formatMoney(
+                                    Number(item.cost.totalAmount.amount),
+                                  )}
+                                </div>
                                 <div className="ml-auto flex h-9 flex-row items-center rounded-full bg-black/30">
                                   <EditItemQuantityButton
                                     item={item}
@@ -236,16 +264,36 @@ export default function CartModal() {
                           </li>
                         );
                       })}
+                    <li className="flex-none p-px empty:hidden">
+                      <CartUpsell
+                        cart={cart}
+                        onAdd={(rope) =>
+                          addCartItem(rope.variant, rope.product)
+                        }
+                      />
+                    </li>
                   </ul>
                   {showFreeShipping && zone ? (
                     <FreeShippingProgress
-                      subtotal={subtotal}
+                      subtotal={shippingBase}
                       currencyCode={currencyCode}
                       threshold={zone.threshold}
-                      onContinue={closeCart}
+                      onContinue={packReachesShipping ? undefined : closeCart}
                     />
                   ) : null}
                   <div className="px-1 py-4 text-sm text-white/70">
+                    {packAmount > 0.005 ? (
+                      <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
+                        <p>
+                          {fill(t.packs.cartSaving, {
+                            pct: Math.round((packAmount / listTotal) * 100),
+                          })}
+                        </p>
+                        <p className="text-right font-medium text-orange-500">
+                          −{formatMoney(packAmount)}
+                        </p>
+                      </div>
+                    ) : null}
                     {automaticAmount > 0 ? (
                       <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
                         <p>{automaticTitle ?? t.cart.discountApplied}</p>

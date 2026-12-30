@@ -9,6 +9,9 @@ const productFragment = /* GraphQL */ `
     title
     description
     descriptionHtml
+    color: metafield(namespace: "custom", key: "color") {
+      value
+    }
     options {
       id
       name

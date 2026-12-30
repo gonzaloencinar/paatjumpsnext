@@ -19,7 +19,8 @@ export function FreeShippingBar() {
 
   if (!zone) return null;
 
-  const subtotal = cart ? Number(cart.cost.subtotalAmount.amount) : 0;
+  // Shopify mide el umbral con el importe ya rebajado por los códigos.
+  const subtotal = cart ? Number(cart.cost.totalAmount.amount) : 0;
   const currencyCode = cart?.cost.subtotalAmount.currencyCode ?? "EUR";
   const remaining = Math.max(zone.threshold - subtotal, 0);
   const qualified = subtotal > 0 && remaining <= 0;

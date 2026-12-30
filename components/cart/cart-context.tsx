@@ -1,9 +1,10 @@
 "use client";
 
+import { cartRopeCounts, packSaving } from "lib/packs";
 import type {
   Cart,
   CartItem,
-  Product,
+  CartProduct,
   ProductVariant,
 } from "lib/shopify/types";
 import React, {
@@ -23,7 +24,7 @@ type CartAction =
     }
   | {
       type: "ADD_ITEM";
-      payload: { variant: ProductVariant; product: Product };
+      payload: { variant: ProductVariant; product: CartProduct };
     };
 
 type CartContextType = {
@@ -32,8 +33,23 @@ type CartContextType = {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-function calculateItemCost(quantity: number, price: string): string {
-  return (Number(price) * quantity).toString();
+// Precio de catálogo por unidad de una línea (sin descuentos de pack).
+function unitPrice(item: CartItem): number {
+  const { subtotalAmount, totalAmount } = item.cost;
+  return Number((subtotalAmount ?? totalAmount).amount) / item.quantity;
+}
+
+function withQuantity(item: CartItem, quantity: number): CartItem {
+  const { currencyCode } = item.cost.totalAmount;
+  const amount = (unitPrice(item) * quantity).toFixed(2);
+  return {
+    ...item,
+    quantity,
+    cost: {
+      subtotalAmount: { amount, currencyCode },
+      totalAmount: { amount, currencyCode },
+    },
+  };
 }
 
 function updateCartItem(
@@ -44,44 +60,22 @@ function updateCartItem(
 
   const newQuantity =
     updateType === "plus" ? item.quantity + 1 : item.quantity - 1;
-  if (newQuantity === 0) return null;
-
-  const singleItemAmount = Number(item.cost.totalAmount.amount) / item.quantity;
-  const newTotalAmount = calculateItemCost(
-    newQuantity,
-    singleItemAmount.toString(),
-  );
-
-  return {
-    ...item,
-    quantity: newQuantity,
-    cost: {
-      ...item.cost,
-      totalAmount: {
-        ...item.cost.totalAmount,
-        amount: newTotalAmount,
-      },
-    },
-  };
+  return newQuantity === 0 ? null : withQuantity(item, newQuantity);
 }
 
 function createOrUpdateCartItem(
   existingItem: CartItem | undefined,
   variant: ProductVariant,
-  product: Product,
+  product: CartProduct,
 ): CartItem {
-  const quantity = existingItem ? existingItem.quantity + 1 : 1;
-  const totalAmount = calculateItemCost(quantity, variant.price.amount);
+  if (existingItem) {
+    return withQuantity(existingItem, existingItem.quantity + 1);
+  }
 
   return {
-    id: existingItem?.id,
-    quantity,
-    cost: {
-      totalAmount: {
-        amount: totalAmount,
-        currencyCode: variant.price.currencyCode,
-      },
-    },
+    id: undefined,
+    quantity: 1,
+    cost: { subtotalAmount: variant.price, totalAmount: variant.price },
     merchandise: {
       id: variant.id,
       title: variant.title,
@@ -91,27 +85,40 @@ function createOrUpdateCartItem(
         handle: product.handle,
         title: product.title,
         featuredImage: product.featuredImage,
+        tags: product.tags,
       },
     },
   };
 }
 
-function updateCartTotals(
-  lines: CartItem[],
-): Pick<Cart, "totalQuantity" | "cost"> {
-  const totalQuantity = lines.reduce((sum, item) => sum + item.quantity, 0);
-  const totalAmount = lines.reduce(
-    (sum, item) => sum + Number(item.cost.totalAmount.amount),
-    0,
-  );
-  const currencyCode = lines[0]?.cost.totalAmount.currencyCode ?? "USD";
+// Totales optimistas, con el ahorro del pack ya restado para que el importe no
+// salte cuando responde Shopify. El ahorro se reparte entre las líneas a
+// prorrata; el reparto exacto llega con la respuesta del servidor.
+function withTotals(cart: Cart, items: CartItem[]): Cart {
+  const currencyCode = items[0]?.cost.totalAmount.currencyCode ?? "EUR";
+  const money = (value: number) => ({ amount: value.toFixed(2), currencyCode });
+
+  const list = items.reduce((sum, i) => sum + unitPrice(i) * i.quantity, 0);
+  const total = Math.max(list - packSaving(cartRopeCounts(items)), 0);
+  const ratio = list > 0 ? total / list : 1;
 
   return {
-    totalQuantity,
+    ...cart,
+    lines: items.map((item) => {
+      const subtotal = unitPrice(item) * item.quantity;
+      return {
+        ...item,
+        cost: {
+          subtotalAmount: money(subtotal),
+          totalAmount: money(subtotal * ratio),
+        },
+      };
+    }),
+    totalQuantity: items.reduce((sum, item) => sum + item.quantity, 0),
     cost: {
-      subtotalAmount: { amount: totalAmount.toString(), currencyCode },
-      totalAmount: { amount: totalAmount.toString(), currencyCode },
-      totalTaxAmount: { amount: "0", currencyCode },
+      subtotalAmount: money(total),
+      totalAmount: money(total),
+      totalTaxAmount: money(0),
     },
   };
 }
@@ -146,23 +153,7 @@ function cartReducer(state: Cart | undefined, action: CartAction): Cart {
         )
         .filter(Boolean) as CartItem[];
 
-      if (updatedLines.length === 0) {
-        return {
-          ...currentCart,
-          lines: [],
-          totalQuantity: 0,
-          cost: {
-            ...currentCart.cost,
-            totalAmount: { ...currentCart.cost.totalAmount, amount: "0" },
-          },
-        };
-      }
-
-      return {
-        ...currentCart,
-        ...updateCartTotals(updatedLines),
-        lines: updatedLines,
-      };
+      return withTotals(currentCart, updatedLines);
     }
     case "ADD_ITEM": {
       const { variant, product } = action.payload;
@@ -181,11 +172,7 @@ function cartReducer(state: Cart | undefined, action: CartAction): Cart {
           )
         : [...currentCart.lines, updatedItem];
 
-      return {
-        ...currentCart,
-        ...updateCartTotals(updatedLines),
-        lines: updatedLines,
-      };
+      return withTotals(currentCart, updatedLines);
     }
     default:
       return currentCart;
@@ -225,7 +212,7 @@ export function useCart() {
     });
   };
 
-  const addCartItem = (variant: ProductVariant, product: Product) => {
+  const addCartItem = (variant: ProductVariant, product: CartProduct) => {
     updateOptimisticCart({ type: "ADD_ITEM", payload: { variant, product } });
   };
 

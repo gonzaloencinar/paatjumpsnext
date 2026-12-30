@@ -12,9 +12,11 @@ import { useCart } from "./cart-context";
 function SubmitButton({
   availableForSale,
   selectedVariantId,
+  label,
 }: {
   availableForSale: boolean;
   selectedVariantId: string | undefined;
+  label: string;
 }) {
   const t = useDictionary();
   const buttonClasses = pillClass("brand", "h-14 w-full pr-1.5 text-base");
@@ -41,16 +43,24 @@ function SubmitButton({
   }
 
   return (
-    <button aria-label={t.cart.addToCart} className={buttonClasses}>
-      <PillLabel>{t.cart.addToCart}</PillLabel>
+    <button aria-label={label} className={buttonClasses}>
+      <PillLabel>{label}</PillLabel>
       <PillArrow icon="plus" className="size-11" />
     </button>
   );
 }
 
+export type AddToCartForm = {
+  selectedVariantId: string | undefined;
+  message: string | null | undefined;
+  label: string;
+  action: () => Promise<void>;
+};
+
 // Variant resolution + optimistic add + server action, shared by every
 // "add to cart" UI (main button, mobile sticky bar).
-export function useAddToCartForm(product: Product) {
+export function useAddToCartForm(product: Product): AddToCartForm {
+  const t = useDictionary();
   const { variants } = product;
   const { addCartItem } = useCart();
   const searchParams = useSearchParams();
@@ -71,6 +81,7 @@ export function useAddToCartForm(product: Product) {
   return {
     selectedVariantId,
     message,
+    label: t.cart.addToCart,
     action: async () => {
       addCartItem(finalVariant, product);
       addItemAction();
@@ -78,14 +89,21 @@ export function useAddToCartForm(product: Product) {
   };
 }
 
-export function AddToCart({ product }: { product: Product }) {
-  const { selectedVariantId, message, action } = useAddToCartForm(product);
+export function AddToCart({
+  product,
+  form,
+}: {
+  product: Product;
+  form: AddToCartForm;
+}) {
+  const { selectedVariantId, message, label, action } = form;
 
   return (
     <form action={action}>
       <SubmitButton
         availableForSale={product.availableForSale}
         selectedVariantId={selectedVariantId}
+        label={label}
       />
       <p aria-live="polite" className="sr-only" role="status">
         {message}

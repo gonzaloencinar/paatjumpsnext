@@ -12,7 +12,8 @@ export function FreeShippingProgress({
   subtotal: number;
   currencyCode: string;
   threshold: number;
-  onContinue: () => void;
+  // Sin él no hay botón (la oferta de packs ya lleva al envío gratis).
+  onContinue?: () => void;
 }) {
   const locale = useLocale();
   const t = useDictionary();
@@ -54,7 +55,7 @@ export function FreeShippingProgress({
         />
       </div>
 
-      {!qualified ? (
+      {!qualified && onContinue ? (
         <button
           type="button"
           onClick={onContinue}

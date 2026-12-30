@@ -1,5 +1,6 @@
 import { AttributionTracker } from "components/analytics/attribution-tracker";
 import { CartProvider } from "components/cart/cart-context";
+import { RopesProvider } from "components/cart/ropes-context";
 import { ShippingProvider } from "components/cart/shipping-context";
 import { LocaleProvider } from "components/i18n/locale-context";
 import { Navbar } from "components/layout/navbar";
@@ -17,6 +18,7 @@ import { browsePath } from "lib/i18n/routes";
 import { getCart } from "lib/shopify";
 import { IDENTITY_COOKIE } from "lib/crm/identity";
 import { COUNTRY_COOKIE } from "lib/i18n/config";
+import { getRopes } from "lib/ropes";
 import { activeSale } from "lib/sale";
 import { shippingZone } from "lib/shipping";
 import { baseUrl, cn } from "lib/utils";
@@ -67,7 +69,11 @@ export default async function StoreLayout({
   // Don't await the fetch, pass the Promise to the context provider
   const cart = getCart();
   // Barra de captación: la gobierna el toggle "Anuncio web" de /admin/promotions
-  const promo = await getAnnouncedPromotion();
+  // Combas para los selectores de color de los packs (ficha y carrito).
+  const [promo, ropes] = await Promise.all([
+    getAnnouncedPromotion(),
+    getRopes(locale),
+  ]);
 
   // Zona de envío para el carrito (umbral gratis + coste estimado), deducida por
   // geo-IP (Vercel). El cookie pj_country (lo fija el proxy) es el respaldo
@@ -155,31 +161,33 @@ export default async function StoreLayout({
         <LocaleProvider locale={locale}>
           <ShippingProvider zone={zone}>
             <SaleProvider sale={sale}>
-              <CartProvider cartPromise={cart}>
-                <SiteHeader
-                  bar={
-                    sale ? (
-                      <SaleBar sale={sale} />
-                    ) : showAnnouncement && promo ? (
-                      <AnnouncementBar
-                        name={promo.name}
-                        percentage={promo.percentage}
-                        code={promo.code}
-                      />
-                    ) : (
-                      <FreeShippingBar />
-                    )
-                  }
-                >
-                  <Navbar locale={locale} />
-                </SiteHeader>
-                <main>
-                  {children}
-                  <WelcomeToast />
-                </main>
-                <DiscountCodeHandler />
-                <AttributionTracker />
-              </CartProvider>
+              <RopesProvider ropes={ropes}>
+                <CartProvider cartPromise={cart}>
+                  <SiteHeader
+                    bar={
+                      sale ? (
+                        <SaleBar sale={sale} />
+                      ) : showAnnouncement && promo ? (
+                        <AnnouncementBar
+                          name={promo.name}
+                          percentage={promo.percentage}
+                          code={promo.code}
+                        />
+                      ) : (
+                        <FreeShippingBar />
+                      )
+                    }
+                  >
+                    <Navbar locale={locale} />
+                  </SiteHeader>
+                  <main>
+                    {children}
+                    <WelcomeToast />
+                  </main>
+                  <DiscountCodeHandler />
+                  <AttributionTracker />
+                </CartProvider>
+              </RopesProvider>
             </SaleProvider>
           </ShippingProvider>
         </LocaleProvider>
