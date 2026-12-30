@@ -1,10 +1,9 @@
 import { cookies } from "next/headers";
-import { after, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { api } from "@/convex/_generated/api";
 import { convexMutation } from "@/lib/convex/server";
 import { IDENTITY_COOKIE, IDENTITY_MAX_AGE } from "@/lib/crm/identity";
 import { identityToken } from "@/lib/email/tokens";
-import { processFlows } from "@/lib/flows/engine";
 import { defaultLocale, isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 
@@ -50,7 +49,6 @@ export async function POST(request: Request) {
     (request.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim() ||
     null;
 
-  let contactId: string;
   try {
     const result = await convexMutation(api.contacts.subscribe, {
       email,
@@ -71,9 +69,9 @@ export async function POST(request: Request) {
     if (result.status === "suppressed") {
       return NextResponse.json({ ok: true });
     }
-    contactId = result.contactId;
+    // El código sale ya, sin esperar al cron (que reintenta si falla).
     await convexMutation(api.flows.onSignup, {
-      contactId,
+      contactId: result.contactId,
       isNew: result.isNewSignup,
     });
   } catch (error) {
@@ -83,15 +81,6 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-
-  // El código sale ya, sin esperar al cron (que reintenta si esto falla).
-  after(async () => {
-    try {
-      await processFlows(1, contactId);
-    } catch (error) {
-      console.error("subscribe: fallo enviando la bienvenida", error);
-    }
-  });
 
   // Quien se suscribe queda identificado en este navegador: habilita los
   // flujos de carrito, producto y navegación (lib/crm/identity.ts).

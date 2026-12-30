@@ -9,7 +9,7 @@ import {
 import { useDictionary } from "components/i18n/locale-context";
 import { pillClass } from "components/pill";
 import { submitReview } from "lib/reviews/actions";
-import type { OrderedProduct } from "lib/reviews/data";
+import type { OrderedProduct } from "lib/reviews/ordered";
 import Image from "next/image";
 import { useState, useTransition, type FormEvent } from "react";
 import { Stars } from "./stars";

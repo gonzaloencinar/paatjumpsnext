@@ -277,7 +277,7 @@ export default async function OrdersPage({
               <EmptyDescription>
                 {filtering
                   ? "Prueba con otros filtros."
-                  : "Los pedidos llegan por webhook al instante y el cron shopify-sync (cada 10 min) trae el histórico. Si la tabla sigue vacía, revisa que la custom app tenga los scopes read_orders y read_customers."}
+                  : "Los pedidos llegan por webhook al instante y la sincronización (cada 10 min) trae el histórico. Si la tabla sigue vacía, revisa que la custom app tenga los scopes read_orders y read_customers."}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>

@@ -7,12 +7,16 @@ import { sendCrmEmail } from "@/lib/email/send";
 import { identityToken, unsubscribeUrl } from "@/lib/email/tokens";
 import { shopifyLocale, type Locale } from "@/lib/i18n/config";
 import { productPath } from "@/lib/i18n/routes";
-import { orderedProducts } from "@/lib/reviews/data";
 import { reviewUrl } from "@/lib/reviews/link";
-import { getProduct, getProducts, shopifyFetch } from "@/lib/shopify";
+import { pickOrdered } from "@/lib/reviews/ordered";
+import {
+  fetchProduct,
+  fetchProducts,
+  shopifyFetch,
+} from "@/lib/shopify/storefront";
 import type { Product } from "@/lib/shopify/types";
 import type { FunctionReturnType } from "convex/server";
-import { offerFor } from "./offer";
+import { offerFor } from "./offer-live";
 import {
   REPLY_TO,
   renderFlowEmail,
@@ -23,7 +27,7 @@ import {
 } from "./render";
 
 // Envío de los flujos automáticos. Qué toca a quién lo decide Convex
-// (convex/flows.ts → claimDue); aquí se monta el email en el idioma de la
+// (convex/flows.ts → claimDue) y corre en convex/jobs.ts; aquí se monta el email en el idioma de la
 // persona, con el catálogo de Shopify en ese idioma, y se envía por Resend.
 
 const SEND_INTERVAL_MS = 600; // límite de Resend: ~2 emails por segundo
@@ -49,8 +53,16 @@ const productItem = (product: Product, locale: Locale): EmailItem => ({
   currency: product.priceRange.minVariantPrice.currencyCode,
 });
 
+// Una tanda manda varios emails con el mismo catálogo: se pide una vez cada 5 min
+const CATALOG_TTL_MS = 5 * 60_000;
+const catalogs = new Map<Locale, { at: number; products: Product[] }>();
+
 async function catalog(locale: Locale) {
-  return await getProducts({ sortKey: "BEST_SELLING", locale });
+  const known = catalogs.get(locale);
+  if (known && Date.now() - known.at < CATALOG_TTL_MS) return known.products;
+  const products = await fetchProducts({ sortKey: "BEST_SELLING", locale });
+  catalogs.set(locale, { at: Date.now(), products });
+  return products;
 }
 
 // Artículos guardados por los webhooks o la tienda → con foto y nombre en el
@@ -150,7 +162,7 @@ async function emailData(job: Job): Promise<EmailData | null> {
       : null;
   } else if (job.flow === "browse") {
     const product = job.productHandle
-      ? await getProduct(job.productHandle, locale)
+      ? await fetchProduct(job.productHandle, locale)
       : undefined;
     // Agotada o retirada desde que la miró: no hay nada que recordar.
     if (!product?.availableForSale) return null;
@@ -158,7 +170,7 @@ async function emailData(job: Job): Promise<EmailData | null> {
     data.items = [item];
     data.actionUrl = new URL(item.url!, CRM.baseUrl).toString();
   } else if (job.flow === "review") {
-    const products = await orderedProducts(job.orderItems, locale);
+    const products = pickOrdered(await catalog(locale), job.orderItems);
     // Nada que valorar: lo que compró ya no está en la tienda.
     if (job.orderId === null || products.length === 0) return null;
     const url = reviewUrl(job.orderId, locale);
@@ -250,7 +262,6 @@ export async function processFlows(
 
 // ─────────────────────────── aviso de stock ───────────────────────────
 
-// Sin caché: getProduct guarda la ficha durante días y aquí importa el ahora.
 async function isAvailableNow(handle: string): Promise<boolean> {
   const res = await shopifyFetch<{
     data: { product: { availableForSale: boolean } | null };
@@ -277,7 +288,7 @@ export async function processStockAlerts() {
     }
     if (!available.get(alert.productHandle)) continue;
     const locale = alert.locale;
-    const product = await getProduct(alert.productHandle, locale);
+    const product = await fetchProduct(alert.productHandle, locale);
     if (!product) continue;
     const item = productItem(product, locale);
     const { subject, html, text } = renderFlowEmail("back_in_stock", locale, {

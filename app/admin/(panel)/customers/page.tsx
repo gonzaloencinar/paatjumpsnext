@@ -98,7 +98,7 @@ export default async function CustomersPage({
               <EmptyDescription>
                 {filtering
                   ? "Prueba con otra búsqueda."
-                  : "El cron shopify-sync trae los clientes de Shopify cada 10 minutos. Si la tabla sigue vacía, revisa que la custom app tenga el scope read_customers."}
+                  : "La sincronización trae los clientes de Shopify cada 10 minutos. Si la tabla sigue vacía, revisa que la custom app tenga el scope read_customers."}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>

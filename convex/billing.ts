@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 import { assertServerKey } from "./lib/server";
 
@@ -13,6 +14,10 @@ import { assertServerKey } from "./lib/server";
 // Convención de patch (la de convex/shipments.ts): en updateInvoice /
 // updateCreditNote la clave AUSENTE no toca el campo y `null` lo borra
 // (p. ej. error: null al facturar con éxito, como el UPDATE legacy).
+
+// Quien emite un documento reserva la fila durante este rato: más de lo que
+// puede durar una acción de Convex (10 min).
+const CLAIM_LEASE_MS = 15 * 60_000;
 
 const FETCH_LIMIT = 1000;
 // Mismo tope que el .limit(200) del SQL legacy previo al join con invoices
@@ -116,28 +121,68 @@ export const invoiceCandidates = query({
 
 // ─────────────────────────── tickets: escrituras ───────────────────────────
 
-// Claim previo a llamar a Holded. Si la fila ya existe no la toca (mismo
-// comportamiento que el insert legacy tras el maybeSingle).
-export const insertPendingInvoice = mutation({
+type ClaimableRow = {
+  status: string;
+  attempts: number;
+  claimedUntil?: number;
+  holdedId?: string;
+  step?: string;
+  emailedAt?: number;
+};
+
+// Por qué no se puede emitir ahora el documento de esta fila, o null si se puede
+function blockedReason(
+  row: ClaimableRow | null,
+  now: number,
+  maxAttempts: number,
+) {
+  if (!row) return null;
+  if (row.status === "created" || row.status === "skipped") {
+    return `ya ${row.status}`;
+  }
+  if (row.attempts >= maxAttempts) return "máximo de intentos";
+  if ((row.claimedUntil ?? 0) > now) return "otra ejecución lo está emitiendo";
+  return null;
+}
+
+// Lo que hace falta para seguir donde se quedó el intento anterior
+const progressOf = (row: ClaimableRow | null) => ({
+  claimed: true as const,
+  attempts: row?.attempts ?? 0,
+  holdedId: row?.holdedId ?? null,
+  step: row?.step ?? null,
+  emailedAt: row?.emailedAt ?? null,
+});
+
+// Reserva el ticket de un pedido antes de llamar a Holded. updateInvoice suelta
+// la reserva al guardar el resultado.
+export const claimInvoice = mutation({
   args: {
     serverKey: v.string(),
     orderId: v.number(),
     orderName: v.optional(v.string()),
+    maxAttempts: v.number(),
   },
-  handler: async (ctx, { serverKey, orderId, orderName }) => {
+  handler: async (ctx, { serverKey, orderId, orderName, maxAttempts }) => {
     assertServerKey(serverKey);
-    const existing = await invoiceByOrder(ctx, orderId);
-    if (existing) return null;
     const now = Date.now();
-    await ctx.db.insert("order_invoices", {
-      orderId,
-      ...(orderName !== undefined ? { orderName } : {}),
-      status: "pending",
-      attempts: 0,
-      createdAt: now,
-      updatedAt: now,
-    });
-    return null;
+    const row = await invoiceByOrder(ctx, orderId);
+    const reason = blockedReason(row, now, maxAttempts);
+    if (reason) return { claimed: false as const, reason };
+    const claim = { claimedUntil: now + CLAIM_LEASE_MS, updatedAt: now };
+    if (row) {
+      await ctx.db.patch("order_invoices", row._id, claim);
+    } else {
+      await ctx.db.insert("order_invoices", {
+        orderId,
+        ...(orderName !== undefined ? { orderName } : {}),
+        status: "pending",
+        attempts: 0,
+        createdAt: now,
+        ...claim,
+      });
+    }
+    return progressOf(row);
   },
 });
 
@@ -149,7 +194,8 @@ export const updateInvoice = mutation({
     orderId: v.number(),
     status: v.optional(v.string()),
     error: v.optional(v.union(v.string(), v.null())),
-    holdedId: v.optional(v.string()),
+    holdedId: v.optional(v.union(v.string(), v.null())),
+    step: v.optional(v.string()),
     documentNumber: v.optional(v.union(v.string(), v.null())),
     total: v.optional(v.number()),
     tax: v.optional(v.number()),
@@ -161,11 +207,17 @@ export const updateInvoice = mutation({
     const existing = await invoiceByOrder(ctx, orderId);
     if (!existing) return null;
     await ctx.db.patch("order_invoices", existing._id, {
-      ...(input.status !== undefined ? { status: input.status } : {}),
+      // Guardar un resultado suelta la reserva
+      ...(input.status !== undefined
+        ? { status: input.status, claimedUntil: undefined }
+        : {}),
       ...(input.error !== undefined
         ? { error: input.error ?? undefined }
         : {}),
-      ...(input.holdedId !== undefined ? { holdedId: input.holdedId } : {}),
+      ...(input.holdedId !== undefined
+        ? { holdedId: input.holdedId ?? undefined }
+        : {}),
+      ...(input.step !== undefined ? { step: input.step } : {}),
       ...(input.documentNumber !== undefined
         ? { documentNumber: input.documentNumber ?? undefined }
         : {}),
@@ -183,22 +235,7 @@ export const updateInvoice = mutation({
 
 // ─────────────────────────── rectificativas ───────────────────────────
 
-// Estado del abono de un refund (idempotencia por refundId)
-export const creditNoteByRefundId = query({
-  args: { serverKey: v.string(), refundId: v.string() },
-  handler: async (ctx, { serverKey, refundId }) => {
-    assertServerKey(serverKey);
-    const row = await creditNoteByRefund(ctx, refundId);
-    if (!row) return null;
-    return {
-      status: row.status,
-      holdedId: row.holdedId ?? null,
-      attempts: row.attempts,
-    };
-  },
-});
-
-// Datos para la reconciliación de respaldo del cron: pedidos ya facturados
+// Datos para la reconciliación de respaldo: pedidos ya facturados
 // (status created) con devoluciones (totalRefunded > 0) y sus abonos. El
 // criterio de cobertura (±0,02 €, maxAttempts) lo aplica la lib.
 export const refundReconciliationCandidates = query({
@@ -237,22 +274,44 @@ export const refundReconciliationCandidates = query({
   },
 });
 
-// Claim del abono previo a llamar a Holded (no toca la fila si ya existe)
-export const insertPendingCreditNote = mutation({
-  args: { serverKey: v.string(), refundId: v.string(), orderId: v.number() },
-  handler: async (ctx, { serverKey, refundId, orderId }) => {
+// Reserva la rectificativa de una devolución (como claimInvoice)
+export const claimCreditNote = mutation({
+  args: {
+    serverKey: v.string(),
+    refundId: v.string(),
+    orderId: v.number(),
+    maxAttempts: v.number(),
+  },
+  handler: async (ctx, { serverKey, refundId, orderId, maxAttempts }) => {
     assertServerKey(serverKey);
-    const existing = await creditNoteByRefund(ctx, refundId);
-    if (existing) return null;
     const now = Date.now();
-    await ctx.db.insert("order_credit_notes", {
-      refundId,
-      orderId,
-      status: "pending",
-      attempts: 0,
-      createdAt: now,
-      updatedAt: now,
-    });
+    const row = await creditNoteByRefund(ctx, refundId);
+    const reason = blockedReason(row, now, maxAttempts);
+    if (reason) return { claimed: false as const, reason };
+    const claim = { claimedUntil: now + CLAIM_LEASE_MS, updatedAt: now };
+    if (row) {
+      await ctx.db.patch("order_credit_notes", row._id, claim);
+    } else {
+      await ctx.db.insert("order_credit_notes", {
+        refundId,
+        orderId,
+        status: "pending",
+        attempts: 0,
+        createdAt: now,
+        ...claim,
+      });
+    }
+    return progressOf(row);
+  },
+});
+
+// Webhook refunds/create: emite ya las rectificativas del pedido. Si falla, las
+// recoge la reconciliación que va detrás de cada sincronización de pedidos.
+export const requestCreditNotes = mutation({
+  args: { serverKey: v.string(), orderId: v.number() },
+  handler: async (ctx, { serverKey, orderId }) => {
+    assertServerKey(serverKey);
+    await ctx.scheduler.runAfter(0, internal.jobs.creditNotes, { orderId });
     return null;
   },
 });
@@ -264,7 +323,8 @@ export const updateCreditNote = mutation({
     refundId: v.string(),
     status: v.optional(v.string()),
     error: v.optional(v.union(v.string(), v.null())),
-    holdedId: v.optional(v.string()),
+    holdedId: v.optional(v.union(v.string(), v.null())),
+    step: v.optional(v.string()),
     documentNumber: v.optional(v.union(v.string(), v.null())),
     total: v.optional(v.number()),
     tax: v.optional(v.number()),
@@ -275,11 +335,17 @@ export const updateCreditNote = mutation({
     const existing = await creditNoteByRefund(ctx, refundId);
     if (!existing) return null;
     await ctx.db.patch("order_credit_notes", existing._id, {
-      ...(input.status !== undefined ? { status: input.status } : {}),
+      // Guardar un resultado suelta la reserva
+      ...(input.status !== undefined
+        ? { status: input.status, claimedUntil: undefined }
+        : {}),
       ...(input.error !== undefined
         ? { error: input.error ?? undefined }
         : {}),
-      ...(input.holdedId !== undefined ? { holdedId: input.holdedId } : {}),
+      ...(input.holdedId !== undefined
+        ? { holdedId: input.holdedId ?? undefined }
+        : {}),
+      ...(input.step !== undefined ? { step: input.step } : {}),
       ...(input.documentNumber !== undefined
         ? { documentNumber: input.documentNumber ?? undefined }
         : {}),

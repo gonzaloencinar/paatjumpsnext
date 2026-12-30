@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 import { ensureDniRequest } from "@/lib/crm/dni-requests";
 import { api } from "@/convex/_generated/api";
 import { convexMutation } from "@/lib/convex/server";
-import { issueCreditNotesForOrder } from "@/lib/holded/credit-notes";
 
 // Webhooks de Shopify (plan §7.2 y §8): orders/create + checkouts/create|update.
 // Un solo endpoint; el topic viene en X-Shopify-Topic. HMAC-SHA256 del cuerpo
@@ -350,7 +349,7 @@ export async function POST(request: Request) {
     if (topic === "orders/create" || topic === "orders/updated") {
       // Mismo upsert idempotente: orders/updated refresca estados de pago/
       // envío y cancelaciones en tiempo real (los importes de reembolso
-      // exactos los reconcilia el cron shopify-sync).
+      // exactos los reconcilia la sincronización de Convex).
       await handleOrderCreate(body as OrderPayload);
       if (topic === "orders/create") {
         await trackMetaPurchase(body as OrderPayload);
@@ -359,11 +358,13 @@ export async function POST(request: Request) {
       await handleCheckout(body as CheckoutPayload);
     } else if (topic === "refunds/create") {
       // Rectificativa automática en Holded si el pedido ya tenía ticket.
-      // issueCreditNotesForOrder relee los refunds en vivo de la Admin API y
-      // es idempotente por refund_id, así que los reintentos son inocuos.
+      // La emite Convex (convex/jobs.ts → creditNotes), que relee las
+      // devoluciones en vivo y no repite las ya emitidas.
       const refund = body as { order_id?: number };
       if (refund.order_id) {
-        await issueCreditNotesForOrder(refund.order_id);
+        await convexMutation(api.billing.requestCreditNotes, {
+          orderId: refund.order_id,
+        });
       }
     }
     // Topics no manejados: 200 igualmente (que Shopify no reintente)

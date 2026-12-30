@@ -19,7 +19,8 @@ import {
   hasAdminToken,
   setShopifyDiscountActive,
 } from "@/lib/shopify/admin";
-import { FLOW_CODES, FLOWS_TAG } from "./offer";
+import { FLOWS_TAG } from "./offer";
+import { FLOW_CODES } from "./offer-live";
 import { previewFlowEmail } from "./preview";
 import { REPLY_TO, usesCode } from "./render";
 

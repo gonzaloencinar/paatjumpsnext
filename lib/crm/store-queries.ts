@@ -10,7 +10,7 @@ import {
 
 // Consultas de la parte "tienda" del panel (/admin/orders, /admin/customers,
 // /admin/analytics). Los datos los alimentan el webhook orders/create y el
-// cron shopify-sync (lib/crm/shopify-sync.ts). Los datos viven en Convex
+// tarea jobs:store (lib/crm/shopify-sync.ts). Los datos viven en Convex
 // (convex/store.ts); este módulo adapta los docs a la forma legacy
 // (snake_case, ISO, null) que esperan las páginas y calcula las métricas en
 // memoria sobre los pedidos válidos: a la escala actual (miles de pedidos)

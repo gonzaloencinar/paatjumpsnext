@@ -7,6 +7,7 @@ import type { ProductReviews } from "@/convex/lib/reviewDefs";
 import { convexQuery } from "@/lib/convex/server";
 import type { Locale } from "@/lib/i18n/config";
 import { getProducts } from "@/lib/shopify";
+import { pickOrdered, type OrderedProduct } from "./ordered";
 
 export const REVIEWS_TAG = "reviews";
 
@@ -33,33 +34,12 @@ export async function getProductReviews(
   }
 }
 
-export type OrderedProduct = {
-  productId: number;
-  handle: string;
-  title: string;
-  image: string | null;
-};
-
 // Las combas de un pedido que siguen en la tienda, una vez cada una.
 export async function orderedProducts(
   lineItems: unknown,
   locale: Locale,
 ): Promise<OrderedProduct[]> {
   if (!Array.isArray(lineItems)) return [];
-  const ids = new Set(
-    (lineItems as { product_id?: number | null }[]).map((i) => i.product_id),
-  );
   const products = await getProducts({ sortKey: "BEST_SELLING", locale });
-  return products.flatMap((product) => {
-    const productId = Number(product.id.split("/").pop());
-    if (!ids.has(productId)) return [];
-    return [
-      {
-        productId,
-        handle: product.handle,
-        title: product.title,
-        image: product.featuredImage?.url ?? null,
-      },
-    ];
-  });
+  return pickOrdered(products, lineItems);
 }

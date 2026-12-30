@@ -1,5 +1,6 @@
 import { v } from "convex/values";
-import type { Doc } from "./_generated/dataModel";
+import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
 import {
   internalMutation,
   mutation,
@@ -335,6 +336,11 @@ export const settle = mutation({
 
 // ─────────────────────────── disparadores ───────────────────────────
 
+// El primer email sale en el momento; si falla, lo reintenta el cron.
+async function sendWelcomeNow(ctx: MutationCtx, contactId: Id<"contacts">) {
+  await ctx.scheduler.runAfter(0, internal.jobs.welcome, { contactId });
+}
+
 // Alta en el pop-up o la barra. Quien ya estaba dentro recibe el reenvío del
 // código, salvo que se lo acabemos de mandar.
 export const onSignup = mutation({
@@ -349,6 +355,7 @@ export const onSignup = mutation({
     if (!id) return null;
     if (isNew && (await enrollmentsOf(ctx, id, "welcome")).length === 0) {
       await enterFlow(ctx, id, "welcome");
+      await sendWelcomeNow(ctx, id);
       return null;
     }
     const recent = await ctx.db
@@ -362,7 +369,10 @@ export const onSignup = mutation({
         (s.flowEmail === "welcome_1" || s.flowEmail === "welcome_resend") &&
         s.status !== "failed",
     );
-    if (!justSent) await enterFlow(ctx, id, "welcome_resend");
+    if (!justSent) {
+      await enterFlow(ctx, id, "welcome_resend");
+      await sendWelcomeNow(ctx, id);
+    }
     return null;
   },
 });

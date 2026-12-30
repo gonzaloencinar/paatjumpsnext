@@ -2,7 +2,7 @@
 // pedidos YA facturados (tienen fila created en order_invoices).
 //
 // Disparadores: webhook refunds/create de Shopify (tiempo real) y una
-// reconciliación de respaldo en el cron shopify-sync (por si el webhook se
+// reconciliación de respaldo tras cada sincronización de pedidos (por si el webhook se
 // pierde o la devolución llega entre la facturación y el sync). Ambos acaban
 // en issueCreditNotesForOrder(orderId), que relee TODOS los refunds del
 // pedido en vivo de la Admin API y emite un abono por cada uno que falte
@@ -19,13 +19,12 @@
 
 import { api } from "@/convex/_generated/api";
 import { convexMutation, convexQuery } from "@/lib/convex/server";
-import { hasHoldedKey, holdedFetch } from "./client";
+import { hasHoldedKey, isRateLimited, isTransient } from "./client";
+import { issueDocument, type DocumentPatch } from "./document";
 import {
   ensureContact,
-  ensureShopifyTreasury,
   madridDate,
   money,
-  parseEsNumber,
   round6,
   taxKeyFor,
   type Money,
@@ -332,21 +331,14 @@ export type CreditNoteResult = {
   status: "created" | "skipped" | "error";
   documentNumber?: string | null;
   detail?: string;
-};
-
-type HoldedDoc = {
-  id: string;
-  document_number: string | null;
-  total: string;
-  tax: string;
+  rateLimited?: boolean; // Holded sin cuota: no seguir con el resto
 };
 
 // Patch de la fila de estado (convención de convex/billing.ts: clave ausente
 // = no tocar, null = borrar; updatedAt lo sella la mutation)
-type CreditNotePatch = {
+type CreditNotePatch = DocumentPatch & {
   status?: string;
   error?: string | null;
-  holdedId?: string;
   documentNumber?: string | null;
   total?: number;
   tax?: number;
@@ -378,20 +370,12 @@ export async function issueCreditNotesForOrder(
     const expectedTotal = money(refund.totalRefundedSet);
     if (expectedTotal <= 0) continue;
 
-    const existing = await convexQuery(api.billing.creditNoteByRefundId, {
+    const claim = await convexMutation(api.billing.claimCreditNote, {
       refundId,
+      orderId,
+      maxAttempts: MAX_ATTEMPTS,
     });
-    if (existing?.status === "created" || existing?.status === "skipped") {
-      continue;
-    }
-    if (existing && existing.attempts >= MAX_ATTEMPTS) continue;
-    if (existing?.holdedId) continue; // creado a medias: revisar a mano
-    if (!existing) {
-      await convexMutation(api.billing.insertPendingCreditNote, {
-        refundId,
-        orderId,
-      });
-    }
+    if (!claim.claimed) continue;
 
     try {
       const mapped = mapRefundToCreditNote(order, refund);
@@ -403,69 +387,47 @@ export async function issueCreditNotesForOrder(
           .join(" ") ||
         order.email ||
         "Cliente Paat Jumps";
-      const contactId = await ensureContact({
-        email: order.email,
-        contactName,
-        address,
-      });
-      if (!contactId) {
-        throw new Error(
-          "el abono requiere contacto y el pedido no tiene email",
-        );
-      }
-
-      const created = await holdedFetch<{ id: string }>("/credit-notes", {
-        method: "POST",
-        body: {
-          contact_id: contactId,
-          contact_name: contactName,
-          description: `Rectificativa del ticket ${invoice.documentNumber ?? "?"} — devolución pedido Shopify ${order.name}`,
-          notes: `shopify_order_id:${orderId} shopify_refund_id:${refundId}`,
-          date: madridDate(refund.createdAt),
-          currency: order.currencyCode,
-          language:
-            address?.countryCodeV2 && address.countryCodeV2 !== "ES"
-              ? "en"
-              : "es",
-          tags: ["shopify", "devolucion"],
-          items: mapped.items,
+      const date = madridDate(refund.createdAt);
+      const { total, tax, documentNumber } = await issueDocument({
+        path: "/credit-notes",
+        progress: claim,
+        body: async () => {
+          const contactId = await ensureContact({
+            email: order.email,
+            contactName,
+            address,
+          });
+          if (!contactId) {
+            throw new Error(
+              "el abono requiere contacto y el pedido no tiene email",
+            );
+          }
+          return {
+            contact_id: contactId,
+            contact_name: contactName,
+            description: `Rectificativa del ticket ${invoice.documentNumber ?? "?"} — devolución pedido Shopify ${order.name}`,
+            notes: `shopify_order_id:${orderId} shopify_refund_id:${refundId}`,
+            date,
+            currency: order.currencyCode,
+            language:
+              address?.countryCodeV2 && address.countryCodeV2 !== "ES"
+                ? "en"
+                : "es",
+            tags: ["shopify", "devolucion"],
+            items: mapped.items,
+          };
         },
+        mismatch: (total) =>
+          Math.abs(total - mapped.expectedTotal) > 0.02
+            ? `Holded ${total} vs devuelto ${mapped.expectedTotal}`
+            : null,
+        // Salida de dinero por la misma tesorería "Shopify" que los cobros
+        payment: { date, description: `Devolución Shopify ${order.name}` },
+        save: (patch) => saveCreditNoteRow(refundId, patch),
       });
-
-      const doc = await holdedFetch<HoldedDoc>(`/credit-notes/${created.id}`);
-      const total = parseEsNumber(doc.total);
-      const tax = parseEsNumber(doc.tax);
-      if (Math.abs(total - mapped.expectedTotal) > 0.02) {
-        await holdedFetch(`/credit-notes/${created.id}`, { method: "DELETE" });
-        throw new Error(
-          `totales no cuadran: Holded ${total} vs devuelto ${mapped.expectedTotal}`,
-        );
-      }
-
-      await holdedFetch(`/credit-notes/${created.id}/approve`, {
-        method: "POST",
-        body: {},
-      });
-
-      // Salida de dinero por la misma tesorería "Shopify" que los cobros
-      const treasuryId = await ensureShopifyTreasury();
-      await holdedFetch(`/credit-notes/${created.id}/payments`, {
-        method: "POST",
-        body: {
-          amount: total.toFixed(2),
-          date: madridDate(refund.createdAt),
-          treasury_id: treasuryId,
-          description: `Devolución Shopify ${order.name}`,
-        },
-      });
-
-      const approved = await holdedFetch<HoldedDoc>(
-        `/credit-notes/${created.id}`,
-      );
       await saveCreditNoteRow(refundId, {
         status: "created",
-        holdedId: created.id,
-        documentNumber: approved.document_number,
+        documentNumber,
         total,
         tax,
         error: null,
@@ -475,14 +437,14 @@ export async function issueCreditNotesForOrder(
         refundId,
         orderName: order.name,
         status: "created",
-        documentNumber: approved.document_number,
+        documentNumber,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       await saveCreditNoteRow(refundId, {
         status: "error",
         error: message.slice(0, 500),
-        attempts: (existing?.attempts ?? 0) + 1,
+        attempts: claim.attempts + (isTransient(error) ? 0 : 1),
       });
       results.push({
         orderId,
@@ -490,7 +452,9 @@ export async function issueCreditNotesForOrder(
         orderName: order.name,
         status: "error",
         detail: message,
+        rateLimited: isRateLimited(error),
       });
+      if (isRateLimited(error)) break;
     }
   }
   return results;
@@ -531,6 +495,7 @@ export async function reconcileRefundCreditNotes(
   const results: CreditNoteResult[] = [];
   for (const o of pending) {
     results.push(...(await issueCreditNotesForOrder(o.orderId)));
+    if (results.some((r) => r.rateLimited)) break;
   }
   return results;
 }

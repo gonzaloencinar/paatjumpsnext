@@ -2,7 +2,7 @@
 
 > Estado: **implementado, probado en vivo y en producción (2026-08-06)**. Backfill
 > histórico ejecutado (T260001–T260022). Emisión automática + email activa en el
-> cron `shopify-sync`; rectificativas automáticas por webhook `refunds/create`.
+> tarea `jobs:holded` de Convex; rectificativas automáticas por webhook `refunds/create`.
 
 Integración de la contabilidad de ventas de la tienda con **Holded** (misma
 cuenta donde Gonzalo emite sus facturas freelance F26xxxx): cada pedido pagado
@@ -33,7 +33,7 @@ una **rectificativa** (credit note / abono).
 
 ## 2. IVA — de dónde sale y cómo se mapea
 
-`orders` en Supabase solo guarda `total_tax` agregado (sin desglose por línea
+`orders` en Convex solo guarda `total_tax` agregado (sin desglose por línea
 ni dirección fiscal completa), así que **cada pedido se relee en vivo de la
 Admin API de Shopify (GraphQL)** en el momento de facturar:
 
@@ -63,7 +63,7 @@ céntimo a céntimo (769,94 € / 133,54 € IVA).
 ## 3. Rectificativas (devoluciones)
 
 Disparador principal: webhook **`refunds/create`** de Shopify (tiempo real).
-Respaldo: reconciliación en cada tick del cron `shopify-sync` (por si el
+Respaldo: reconciliación en cada sincronización de pedidos (por si el
 webhook se pierde), que busca pedidos facturados con `total_refunded > 0`
 cuyas rectificativas creadas no cubren aún lo devuelto.
 
@@ -95,41 +95,47 @@ a la de los tickets.
 ## 4. Arquitectura técnica
 
 ```
-Shopify ──webhook refunds/create──► /api/webhooks/shopify ─► issueCreditNotesForOrder
-   │                                                              ▲
-   └──Admin GraphQL (relectura en vivo: taxLines, refunds…)       │ respaldo
-                                                                  │
-Vercel Cron */10 ─► /api/cron/shopify-sync ─► syncShopifyOrders/Customers
-                                            ├─► invoiceNewOrders()          (tickets + email)
-                                            └─► reconcileRefundCreditNotes() (abonos)
+Shopify ──webhook refunds/create──► /api/webhooks/shopify ─► billing.requestCreditNotes
+                                                               └─► jobs:creditNotes
 
-Backfill histórico (manual): GET /api/admin/holded-backfill?dry=1|limit=N
-                             (Bearer CRON_SECRET; dry = vista previa sin tocar Holded)
+Convex cada 10 min ─► jobs:store (pedidos y clientes) ─► jobs:holded
+                                            ├─► invoiceNewOrders()           (tickets + email)
+                                            └─► reconcileRefundCreditNotes() (abonos, respaldo del webhook)
+
+Backfill histórico (manual): npx convex run --prod jobs:holdedBackfill '{"dry":true}'
+                             (dry = vista previa sin tocar Holded; sin él, emite)
 ```
+
+Todo corre en Convex (`convex/jobs.ts`, horarios en `convex/crons.ts`) y solo
+con `JOBS_ENABLED=1`, que únicamente está puesta en producción.
 
 Ficheros:
 
-| Fichero                                  | Qué hace                                                                                                                                                                                                |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/holded/client.ts`                   | Cliente API v2 de Holded (`https://api.holded.com/api/v2`, `Authorization: Bearer HOLDED_API_KEY`, 100 req/min). Respuestas numéricas en formato español ("29,82") → `parseEsNumber`                    |
-| `lib/holded/receipts.ts`                 | Relectura del pedido en Shopify, mapeo fiscal, contacto, tesorería, ciclo borrador→verificar→aprobar→cobrar→email; `invoiceNewOrders()` (cron), `backfillOldOrders()` / `previewOldOrders()` (backfill) |
-| `lib/holded/credit-notes.ts`             | Ídem para rectificativas: `issueCreditNotesForOrder()`, `reconcileRefundCreditNotes()`                                                                                                                  |
-| `app/api/admin/holded-backfill/route.ts` | Endpoint del backfill histórico                                                                                                                                                                         |
-| `app/api/cron/shopify-sync/route.ts`     | Cron: sync + tickets nuevos + reconciliación de abonos                                                                                                                                                  |
-| `app/api/webhooks/shopify/route.ts`      | Dispatcher de topics; `refunds/create` → abono                                                                                                                                                          |
-| `shopify.app.toml`                       | Declaración del webhook (deploy con `shopify app deploy --allow-updates --no-build`)                                                                                                                    |
+| Fichero                             | Qué hace                                                                                                                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/holded/client.ts`              | Cliente API v2 de Holded (`https://api.holded.com/api/v2`, `Authorization: Bearer HOLDED_API_KEY`, 100 req/min). Respuestas numéricas en formato español ("29,82") → `parseEsNumber`                    |
+| `lib/holded/receipts.ts`            | Relectura del pedido en Shopify, mapeo fiscal, contacto, tesorería, ciclo borrador→verificar→aprobar→cobrar→email; `invoiceNewOrders()` (cron), `backfillOldOrders()` / `previewOldOrders()` (backfill) |
+| `lib/holded/credit-notes.ts`        | Ídem para rectificativas: `issueCreditNotesForOrder()`, `reconcileRefundCreditNotes()`                                                                                                                  |
+| `lib/holded/document.ts`            | Emisión por pasos de un documento, guardando cada uno para poder retomarla                                                                                                                              |
+| `convex/jobs.ts`                    | Tareas de Convex que lanzan todo lo anterior                                                                                                                                                            |
+| `app/api/webhooks/shopify/route.ts` | Dispatcher de topics; `refunds/create` → pide el abono a Convex                                                                                                                                         |
+| `shopify.app.toml`                  | Declaración del webhook (deploy con `shopify app deploy --allow-updates --no-build`)                                                                                                                    |
 
-### Estado en Supabase (idempotencia)
+### Estado en Convex (idempotencia)
 
-- **`order_invoices`** — una fila por pedido: `order_id` (PK), `holded_id`,
-  `document_number`, `status` (`pending`→`created` | `skipped` | `error`),
-  `error`, `total`, `tax`, `emailed_at`, `attempts` (máx. 3 reintentos).
-- **`order_credit_notes`** — una fila por refund: `refund_id` (PK, id legacy
-  del refund de Shopify), `order_id`, mismo ciclo de estados.
+- **`order_invoices`** — una fila por pedido: `orderId`, `holdedId`, `step`
+  (`draft`→`approved`→`paid`), `documentNumber`, `status`
+  (`pending`→`created` | `skipped` | `error`), `error`, `total`, `tax`,
+  `emailedAt`, `attempts` (máx. 3), `claimedUntil`.
+- **`order_credit_notes`** — una fila por devolución (`refundId`), mismo ciclo.
 
-La fila se reclama (`pending`) **antes** de tocar Holded: webhook, cron y
-backfill pueden solaparse sin duplicar documentos. Ambas tablas con RLS
-`is_admin()`; los flujos de servidor escriben con el cliente service-role.
+Antes de tocar Holded se **reserva** la fila (`claimedUntil`, 15 min), así dos
+ejecuciones a la vez no duplican documentos. Cada paso se guarda al terminar:
+si algo se corta, el siguiente intento sigue por donde iba con el mismo
+documento.
+
+Sin cuota (429) o con Holded caído al leer, no se gastan intentos: se vuelve a
+probar cada 10 minutos hasta que funcione. El resto de fallos sí cuentan.
 
 ### Separación backfill / automático
 
@@ -140,30 +146,26 @@ pedidos viejos.
 
 ## 5. Env vars
 
-| Variable                 | Dónde                      | Uso                                      |
-| ------------------------ | -------------------------- | ---------------------------------------- |
-| `HOLDED_API_KEY`         | Vercel prod + `.env.local` | API v2 de Holded                         |
-| `SHOPIFY_ADMIN_*`        | ya existían                | relectura de pedidos/refunds             |
-| `CRON_SECRET`            | ya existía                 | auth del cron y del endpoint de backfill |
-| `SHOPIFY_WEBHOOK_SECRET` | ya existía                 | HMAC del webhook `refunds/create`        |
+| Variable                 | Dónde                | Uso                                 |
+| ------------------------ | -------------------- | ----------------------------------- |
+| `HOLDED_API_KEY`         | Convex prod          | API v2 de Holded                    |
+| `SHOPIFY_ADMIN_*`        | Convex prod y Vercel | relectura de pedidos/refunds        |
+| `JOBS_ENABLED`           | Convex prod          | `1` enciende las tareas automáticas |
+| `SHOPIFY_WEBHOOK_SECRET` | Vercel               | HMAC del webhook `refunds/create`   |
 
 ## 6. Operativa y resolución de problemas
 
-- **Ver errores**: `select * from order_invoices where status in
-('error','skipped')` (ídem `order_credit_notes`). `error` guarda el motivo;
+- **Ver errores**: tablas `order_invoices` y `order_credit_notes` en el panel de
+  Convex, filtrando `status` por `error` o `skipped`. `error` guarda el motivo;
   tras 3 intentos fallidos se deja de reintentar.
-- **Reintentar un error**: corregir la causa y poner `status='pending',
-attempts=0` en la fila; el siguiente tick del cron (o el backfill si es
-  histórico) lo recoge.
-- **Re-ejecutar el backfill** (p. ej. tras añadir pedidos antiguos):
-  `curl -H "Authorization: Bearer $CRON_SECRET"
-"https://www.paatjumps.com/api/admin/holded-backfill?dry=1"` para previsualizar
-  y sin `dry` para emitir.
+- **Reintentar un error**: corregir la causa y poner `attempts` a 0 en la fila;
+  la siguiente ejecución (o el backfill si es histórico) lo recoge.
+- **Re-ejecutar el backfill** (p. ej. tras añadir pedidos antiguos): ver §4.
 - **Un pedido facturado y luego devuelto** genera rectificativa, no se borra
   el ticket. Un pedido devuelto **antes** de facturar queda `skipped` para
   siempre (decisión: no facturar ventas ya anuladas).
-- **Documento a medias** (fila con `holded_id` pero sin `created`): el flujo
-  no reintenta para no duplicar — revisar ese id en Holded a mano.
+- **Documento a medias** (fila con `holdedId` pero sin `created`): se retoma
+  solo con el mismo documento. Si agotó los intentos, revisarlo en Holded.
 
 ## 7. Limitaciones conocidas
 

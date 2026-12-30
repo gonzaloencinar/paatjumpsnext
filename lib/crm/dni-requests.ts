@@ -16,7 +16,7 @@ import { CRM } from "./config";
 // un formulario propio (/id/<token>).
 //   · Canarias/Ceuta/Melilla → email en ESPAÑOL
 //   · internacional (fuera de España) → email en INGLÉS
-// El cron de 1 min (automations) manda el primer email, un recordatorio a las
+// La tarea de cada minuto (jobs:emails) manda el primer email, un recordatorio a las
 // 24 h y, a las 48 h sin respuesta, un aviso a contacto@paatjumps.com para
 // llamar al cliente. Emails transaccionales: van directos por transportSend
 // (sin chequeo de supresiones ni enlace de baja — el cliente los necesita

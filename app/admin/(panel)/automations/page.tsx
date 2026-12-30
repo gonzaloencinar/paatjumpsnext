@@ -22,7 +22,7 @@ import { FLOWS, type FlowCondition } from "@/convex/lib/flowDefs";
 import { convexQuery } from "@/lib/convex/server";
 import { delayLabel } from "@/lib/crm/format";
 import { FLOW_COPY } from "@/lib/flows/copy";
-import { FLOW_CODES } from "@/lib/flows/offer";
+import { FLOW_CODES } from "@/lib/flows/offer-live";
 import { fill } from "@/lib/i18n/fill";
 
 export const metadata = { title: "Automatizaciones" };

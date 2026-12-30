@@ -3,7 +3,7 @@ import { CRM } from "@/lib/crm/config";
 import { homePath } from "@/lib/i18n/routes";
 import type { Locale } from "@/lib/i18n/config";
 import { catalogData } from "./engine";
-import { FLOW_CODES, offerFor } from "./offer";
+import { FLOW_CODES, offerFor } from "./offer-live";
 import { renderFlowEmail } from "./render";
 
 // Un email de los flujos con datos de ejemplo del catálogo real, para verlo en

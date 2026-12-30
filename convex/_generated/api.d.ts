@@ -23,6 +23,7 @@ import type * as finance from "../finance.js";
 import type * as fitcombaLeads from "../fitcombaLeads.js";
 import type * as flows from "../flows.js";
 import type * as http from "../http.js";
+import type * as jobs from "../jobs.js";
 import type * as lib_crm from "../lib/crm.js";
 import type * as lib_flowDefs from "../lib/flowDefs.js";
 import type * as lib_flows from "../lib/flows.js";
@@ -60,6 +61,7 @@ declare const fullApi: ApiFromModules<{
   fitcombaLeads: typeof fitcombaLeads;
   flows: typeof flows;
   http: typeof http;
+  jobs: typeof jobs;
   "lib/crm": typeof lib_crm;
   "lib/flowDefs": typeof lib_flowDefs;
   "lib/flows": typeof lib_flows;

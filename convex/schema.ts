@@ -453,6 +453,8 @@ export default defineSchema({
     orderId: v.number(),
     orderName: v.optional(v.string()),
     holdedId: v.optional(v.string()),
+    step: v.optional(v.string()), // lib/holded/document.ts
+    claimedUntil: v.optional(v.number()), // reserva de quien lo emite
     documentNumber: v.optional(v.string()),
     status: v.string(),
     error: v.optional(v.string()),
@@ -470,6 +472,8 @@ export default defineSchema({
     refundId: v.string(),
     orderId: v.number(),
     holdedId: v.optional(v.string()),
+    step: v.optional(v.string()), // lib/holded/document.ts
+    claimedUntil: v.optional(v.number()), // reserva de quien lo emite
     documentNumber: v.optional(v.string()),
     status: v.string(),
     error: v.optional(v.string()),

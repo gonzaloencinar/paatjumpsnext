@@ -11,11 +11,11 @@ import { baseUrl } from "@/lib/utils";
 // cada tick es idempotente y re-entrante — reclama un lote pequeño vía la
 // mutation transaccional claimCampaignBatch (el sustituto del RPC skip
 // locked), envía uno a uno respetando el rate limit de Resend (~2 req/s)
-// y termina dentro del maxDuration de la función. Lo pendiente cae al
+// y termina en menos de un minuto. Lo pendiente cae al
 // siguiente tick. El batch API de Resend queda como optimización futura
 // cuando el volumen lo pida.
 
-const BATCH_SIZE = 40; // 40 × 600 ms ≈ 24 s de envío por tick, cabe en maxDuration=60
+const BATCH_SIZE = 40; // 40 × 600 ms ≈ 24 s de envío por tick
 const SEND_INTERVAL_MS = 600;
 const MAX_CONSECUTIVE_FAILURES = 3;
 

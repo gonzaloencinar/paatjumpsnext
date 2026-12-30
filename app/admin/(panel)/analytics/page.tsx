@@ -257,7 +257,7 @@ export default async function AnalyticsPage({
               </EmptyMedia>
               <EmptyTitle>Sin pedidos que analizar todavía</EmptyTitle>
               <EmptyDescription>
-                En cuanto el cron shopify-sync traiga pedidos (necesita los
+                En cuanto la sincronización traiga pedidos (necesita los
                 scopes read_orders y read_customers en la custom app) esta
                 página se llena sola: ingresos, AOV, LTV, recurrencia, geografía
                 y atribución UTM.

@@ -5,7 +5,7 @@ import type { FunctionArgs } from "convex/server";
 // Sincronización Shopify → Convex (pedidos y clientes) vía Admin GraphQL.
 // Complementa al webhook orders/create: hace el backfill histórico y
 // reconcilia lo que el webhook no ve (reembolsos, cancelaciones, cambios de
-// estado, clientes). Corre en /api/cron/shopify-sync cada 10 minutos con
+// estado, clientes). Corre en Convex (jobs:store) cada 10 minutos con
 // cursor incremental (sync_state) sobre updated_at; los upserts por id de
 // Shopify (mutations batched en convex/shopifySync.ts) hacen todo idempotente.
 //

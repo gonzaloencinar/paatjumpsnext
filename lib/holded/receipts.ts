@@ -8,13 +8,19 @@
 // cuadran (±0,02 €) el borrador se elimina y el pedido queda en error para
 // revisión manual.
 //
-// Estado por pedido en order_invoices (Convex, convex/billing.ts; claim
-// previo a crear, así el cron y el backfill son idempotentes y no duplican
-// tickets).
+// Estado por pedido en order_invoices (convex/billing.ts): quien va a emitir
+// reserva antes la fila, así dos ejecuciones a la vez no duplican el ticket, y
+// cada paso queda guardado (./document.ts) para retomarlo tras un corte.
 
 import { api } from "@/convex/_generated/api";
 import { convexMutation, convexQuery } from "@/lib/convex/server";
-import { hasHoldedKey, holdedFetch } from "./client";
+import {
+  hasHoldedKey,
+  holdedFetch,
+  isRateLimited,
+  isTransient,
+} from "./client";
+import { issueDocument, type DocumentPatch } from "./document";
 
 // Los pedidos anteriores a esta fecha los emite el backfill (sin email);
 // el cron solo factura pedidos nuevos a partir de aquí (con email).
@@ -450,15 +456,6 @@ export async function ensureShopifyTreasury(): Promise<string> {
   return created.id;
 }
 
-type HoldedReceipt = {
-  id: string;
-  document_number: string | null;
-  subtotal: string;
-  total: string;
-  tax: string;
-  status: string;
-};
-
 export type IssueResult = {
   orderId: number;
   orderName?: string;
@@ -466,6 +463,7 @@ export type IssueResult = {
   documentNumber?: string | null;
   detail?: string;
   emailed?: boolean;
+  rateLimited?: boolean; // Holded sin cuota: no seguir con el resto
 };
 
 type OrderRow = {
@@ -482,14 +480,12 @@ type OrderRow = {
 
 // Patch de la fila de estado (convención de convex/billing.ts: clave ausente
 // = no tocar, null = borrar; updatedAt lo sella la mutation)
-type InvoicePatch = {
+type InvoicePatch = DocumentPatch & {
   status?: string;
   error?: string | null;
-  holdedId?: string;
   documentNumber?: string | null;
   total?: number;
   tax?: number;
-  emailedAt?: number;
   attempts?: number;
 };
 
@@ -514,27 +510,16 @@ export async function issueReceiptForOrder(
   else if ((row.total_refunded ?? 0) > 0) skipReason = "tiene devoluciones";
   else if ((row.total_price ?? 0) <= 0) skipReason = "total 0";
 
-  // Reclamar la fila (idempotencia): si ya existe y está creada/omitida, fuera
-  const existing = await convexQuery(api.billing.invoiceByOrderId, { orderId });
-  if (existing?.status === "created" || existing?.status === "skipped") {
-    return { orderId, status: "skipped", detail: `ya ${existing.status}` };
+  const claim = await convexMutation(api.billing.claimInvoice, {
+    orderId,
+    ...(row.name !== null ? { orderName: row.name } : {}),
+    maxAttempts: MAX_ATTEMPTS,
+  });
+  if (!claim.claimed) {
+    return { orderId, status: "skipped", detail: claim.reason };
   }
-  if (existing && existing.attempts >= MAX_ATTEMPTS) {
-    return { orderId, status: "skipped", detail: "máximo de intentos" };
-  }
-  if (existing?.holdedId) {
-    return {
-      orderId,
-      status: "skipped",
-      detail: "ya tiene ticket en Holded (revisar a mano)",
-    };
-  }
-  if (!existing) {
-    await convexMutation(api.billing.insertPendingInvoice, {
-      orderId,
-      ...(row.name !== null ? { orderName: row.name } : {}),
-    });
-  }
+  // Con el ticket ya empezado en Holded hay que terminarlo, no omitirlo
+  if (claim.holdedId) skipReason = null;
 
   if (skipReason) {
     await saveInvoiceRow(orderId, { status: "skipped", error: skipReason });
@@ -549,7 +534,10 @@ export async function issueReceiptForOrder(
   try {
     const order = await fetchShopifyOrder(orderId);
     if (!order) throw new Error("pedido no encontrado en Shopify");
-    if (order.refunds.length > 0 || money(order.totalRefundedSet) > 0) {
+    if (
+      !claim.holdedId &&
+      (order.refunds.length > 0 || money(order.totalRefundedSet) > 0)
+    ) {
       await saveInvoiceRow(orderId, {
         status: "skipped",
         error: "tiene devoluciones (Shopify)",
@@ -563,92 +551,62 @@ export async function issueReceiptForOrder(
     }
 
     const mapped = mapOrderToReceipt(order);
-    const contactId = await ensureContact(mapped);
-
-    const created = await holdedFetch<{ id: string }>("/sales-receipts", {
-      method: "POST",
-      body: {
-        ...(contactId ? { contact_id: contactId } : {}),
-        contact_name: mapped.contactName,
-        description: `Pedido Shopify ${mapped.orderName}`,
-        notes: `shopify_order_id:${orderId}`,
-        date: mapped.date,
-        currency: mapped.currency,
-        language: mapped.language,
-        tags: ["shopify"],
-        items: mapped.items,
+    const es = mapped.language === "es";
+    const { total, tax, documentNumber, emailed } = await issueDocument({
+      path: "/sales-receipts",
+      progress: claim,
+      body: async () => {
+        const contactId = await ensureContact(mapped);
+        return {
+          ...(contactId ? { contact_id: contactId } : {}),
+          contact_name: mapped.contactName,
+          description: `Pedido Shopify ${mapped.orderName}`,
+          notes: `shopify_order_id:${orderId}`,
+          date: mapped.date,
+          currency: mapped.currency,
+          language: mapped.language,
+          tags: ["shopify"],
+          items: mapped.items,
+        };
       },
-    });
-
-    // Verificar totales contra lo cobrado realmente en Shopify
-    const receipt = await holdedFetch<HoldedReceipt>(
-      `/sales-receipts/${created.id}`,
-    );
-    const total = parseEsNumber(receipt.total);
-    const tax = parseEsNumber(receipt.tax);
-    if (
-      Math.abs(total - mapped.expectedTotal) > 0.02 ||
-      Math.abs(tax - mapped.expectedTax) > 0.02
-    ) {
-      await holdedFetch(`/sales-receipts/${created.id}`, { method: "DELETE" });
-      throw new Error(
-        `totales no cuadran: Holded ${total}/${tax} vs Shopify ${mapped.expectedTotal}/${mapped.expectedTax}`,
-      );
-    }
-
-    await holdedFetch(`/sales-receipts/${created.id}/approve`, {
-      method: "POST",
-      body: {},
-    });
-
-    // Registrar el cobro en la tesorería "Shopify"
-    const treasuryId = await ensureShopifyTreasury();
-    await holdedFetch(`/sales-receipts/${created.id}/payments`, {
-      method: "POST",
-      body: {
-        amount: total.toFixed(2),
+      // Contra lo cobrado realmente en Shopify
+      mismatch: (total, tax) =>
+        Math.abs(total - mapped.expectedTotal) > 0.02 ||
+        Math.abs(tax - mapped.expectedTax) > 0.02
+          ? `Holded ${total}/${tax} vs Shopify ${mapped.expectedTotal}/${mapped.expectedTax}`
+          : null,
+      payment: {
         date: mapped.date,
-        treasury_id: treasuryId,
         description: `Cobro Shopify ${mapped.orderName}`,
       },
+      ...(opts.sendEmail && mapped.email
+        ? {
+            email: {
+              emails: [mapped.email],
+              subject: es
+                ? `Tu ticket de compra ${mapped.orderName} — Paat Jumps`
+                : `Your receipt ${mapped.orderName} — Paat Jumps`,
+              message: es
+                ? `¡Hola! Te adjuntamos el ticket de tu pedido ${mapped.orderName}. Gracias por saltar con Paat Jumps 🧡`
+                : `Hi! Attached is the receipt for your order ${mapped.orderName}. Thanks for jumping with Paat Jumps 🧡`,
+            },
+          }
+        : {}),
+      save: (patch) => saveInvoiceRow(orderId, patch),
     });
-
-    const approved = await holdedFetch<HoldedReceipt>(
-      `/sales-receipts/${created.id}`,
-    );
-
-    let emailed = false;
-    if (opts.sendEmail && mapped.email) {
-      const es = mapped.language === "es";
-      await holdedFetch(`/sales-receipts/${created.id}/send`, {
-        method: "POST",
-        body: {
-          emails: [mapped.email],
-          subject: es
-            ? `Tu ticket de compra ${mapped.orderName} — Paat Jumps`
-            : `Your receipt ${mapped.orderName} — Paat Jumps`,
-          message: es
-            ? `¡Hola! Te adjuntamos el ticket de tu pedido ${mapped.orderName}. Gracias por saltar con Paat Jumps 🧡`
-            : `Hi! Attached is the receipt for your order ${mapped.orderName}. Thanks for jumping with Paat Jumps 🧡`,
-        },
-      });
-      emailed = true;
-    }
 
     await saveInvoiceRow(orderId, {
       status: "created",
-      holdedId: created.id,
-      documentNumber: approved.document_number,
+      documentNumber,
       total,
       tax,
       error: null,
-      ...(emailed ? { emailedAt: Date.now() } : {}),
     });
     return {
       orderId,
       orderName: order.name,
       status: "created",
-      documentNumber: approved.document_number,
+      documentNumber,
       emailed,
     };
   } catch (error) {
@@ -656,13 +614,14 @@ export async function issueReceiptForOrder(
     await saveInvoiceRow(orderId, {
       status: "error",
       error: message.slice(0, 500),
-      attempts: (existing?.attempts ?? 0) + 1,
+      attempts: claim.attempts + (isTransient(error) ? 0 : 1),
     });
     return {
       orderId,
       orderName: row.name ?? undefined,
       status: "error",
       detail: message,
+      rateLimited: isRateLimited(error),
     };
   }
 }
@@ -703,7 +662,9 @@ export async function invoiceNewOrders(limit = 5): Promise<IssueResult[]> {
   const rows = await pendingOrders({ since: HOLDED_AUTO_SINCE, limit });
   const results: IssueResult[] = [];
   for (const row of rows) {
-    results.push(await issueReceiptForOrder(row, { sendEmail: true }));
+    const result = await issueReceiptForOrder(row, { sendEmail: true });
+    results.push(result);
+    if (result.rateLimited) break;
   }
   return results;
 }
@@ -714,7 +675,9 @@ export async function backfillOldOrders(limit = 30): Promise<IssueResult[]> {
   const rows = await pendingOrders({ before: HOLDED_AUTO_SINCE, limit });
   const results: IssueResult[] = [];
   for (const row of rows) {
-    results.push(await issueReceiptForOrder(row, { sendEmail: false }));
+    const result = await issueReceiptForOrder(row, { sendEmail: false });
+    results.push(result);
+    if (result.rateLimited) break;
   }
   return results;
 }

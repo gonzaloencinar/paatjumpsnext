@@ -1,14 +1,15 @@
 import { clsx, type ClassValue } from "clsx";
-import { ReadonlyURLSearchParams } from "next/navigation";
+import type { ReadonlyURLSearchParams } from "next/navigation";
 import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+// En Vercel, su dominio de producción; en Convex (tareas automáticas), SITE_URL
 export const baseUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : "http://localhost:3000";
+  : (process.env.SITE_URL ?? "http://localhost:3000");
 
 export const createUrl = (
   pathname: string,

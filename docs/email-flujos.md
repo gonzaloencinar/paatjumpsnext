@@ -15,7 +15,7 @@ Adaptación de los flujos de Klaviyo de Irons Cafe Racer. Todo se decide en Conv
 | Pop-up y barra de arriba                      | `components/marketing/welcome-offer.tsx`     |
 | Panel                                         | `/admin/automations`                         |
 
-El cron de cada minuto (`/api/cron/automations`) envía lo pendiente; el email con el código sale en el momento del alta. Los avisos de stock van en `/api/cron/shopify-sync`, cada 10 minutos.
+La tarea de cada minuto de Convex (`jobs:emails`, en `convex/jobs.ts`) envía lo pendiente; el email con el código sale en el momento del alta. Los avisos de stock van en `jobs:store`, cada 10 minutos.
 
 ## Reglas
 
