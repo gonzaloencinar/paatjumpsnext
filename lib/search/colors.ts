@@ -14,6 +14,7 @@ const COLOR_HEX: Record<string, string> = {
   rojo: "#dc2626",
   rosa: "#ec4899",
   fucsia: "#e11d8f",
+  magenta: "#d6136b", // igual en los 7 idiomas; tono de las cuentas en la foto
   morada: "#9333ea",
   morado: "#9333ea",
   purpura: "#9333ea",
