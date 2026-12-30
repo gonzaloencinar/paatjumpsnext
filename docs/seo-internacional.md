@@ -52,4 +52,8 @@ node tools/i18n/sync-shopify.mjs
 en `COLOR_SLUG` (`lib/i18n/routes.ts`) y en `lib/search/colors.ts`, y pasar el
 script. Hasta entonces la ficha sale en español en esos cinco idiomas.
 
+**Todo producto nuevo** debe ir también a la colección `hidden-homepage-carousel`
+(es manual). El listado general la usa para el filtro de color en esos cinco
+idiomas; si le falta algún producto, el listado sale completo pero sin ese filtro.
+
 Los textos de la interfaz están en `lib/i18n/dictionaries/`.

@@ -704,10 +704,21 @@ export async function getAllProductsForSitemap(): Promise<
   return products;
 }
 
+// Colección (manual) con todo el catálogo; ver `getSearchWithFilters`.
+const FULL_CATALOG_COLLECTION = "hidden-homepage-carousel";
+
+const hasMetafieldFacet = (facets: ProductFilterFacet[]) =>
+  facets.some((facet) => facet.id.startsWith("filter.p.m."));
+
 // Faceted variant of `getProducts` for the search / "Todas" page. Uses the
 // `search` query so facets (`productFilters`) are available across all products.
 // SearchSortKeys only supports RELEVANCE and PRICE; other sort keys collapse to
 // RELEVANCE. An empty `query` returns every product.
+//
+// En algunos idiomas la búsqueda de Shopify ni devuelve la faceta de color ni
+// filtra por ella, pero las colecciones sí. Sin texto de búsqueda se usa
+// entonces la colección con todo el catálogo, solo si no le falta ningún
+// producto: es manual y una comba nueva podría no estar en ella.
 export async function getSearchWithFilters({
   query,
   reverse,
@@ -722,7 +733,7 @@ export async function getSearchWithFilters({
   locale?: Locale;
 }): Promise<{ products: Product[]; filters: ProductFilterFacet[] }> {
   "use cache";
-  cacheTag(TAGS.products);
+  cacheTag(TAGS.collections, TAGS.products);
   cacheLife("days");
 
   if (!endpoint) {
@@ -731,21 +742,46 @@ export async function getSearchWithFilters({
 
   const isPrice = sortKey === "PRICE";
 
-  const res = await shopifyFetch<ShopifySearchProductsOperation>({
-    query: getSearchProductsFilteredQuery,
-    variables: {
-      query: query ?? "",
-      sortKey: isPrice ? "PRICE" : "RELEVANCE",
-      reverse: isPrice ? reverse : false,
-      filters,
-      language: localeToLanguage(locale),
-    },
-  });
+  const search = async (productFilters?: ProductFilterInput[]) => {
+    const res = await shopifyFetch<ShopifySearchProductsOperation>({
+      query: getSearchProductsFilteredQuery,
+      variables: {
+        query: query ?? "",
+        sortKey: isPrice ? "PRICE" : "RELEVANCE",
+        reverse: isPrice ? reverse : false,
+        filters: productFilters,
+        language: localeToLanguage(locale),
+      },
+    });
 
-  return {
-    products: reshapeProducts(removeEdgesAndNodes(res.body.data.search)),
-    filters: res.body.data.search.productFilters ?? [],
+    return {
+      products: reshapeProducts(removeEdgesAndNodes(res.body.data.search)),
+      filters: res.body.data.search.productFilters ?? [],
+    };
   };
+
+  const result = await search(filters);
+  if (query || hasMetafieldFacet(result.filters)) return result;
+
+  const [everything, catalog] = await Promise.all([
+    filters?.length ? search() : result,
+    getCollectionWithFilters({ collection: FULL_CATALOG_COLLECTION, locale }),
+  ]);
+  const inCatalog = new Set(catalog.products.map((product) => product.id));
+  if (
+    !hasMetafieldFacet(catalog.filters) ||
+    !everything.products.every((product) => inCatalog.has(product.id))
+  ) {
+    return result;
+  }
+
+  return getCollectionWithFilters({
+    collection: FULL_CATALOG_COLLECTION,
+    sortKey: isPrice ? "PRICE" : "RELEVANCE",
+    reverse: isPrice ? reverse : false,
+    filters,
+    locale,
+  });
 }
 
 // This is called from `app/api/revalidate.ts` so providers can control revalidation logic.
