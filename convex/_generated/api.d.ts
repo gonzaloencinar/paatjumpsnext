@@ -29,6 +29,7 @@ import type * as lib_flows from "../lib/flows.js";
 import type * as lib_reviewDefs from "../lib/reviewDefs.js";
 import type * as lib_server from "../lib/server.js";
 import type * as links from "../links.js";
+import type * as metaPurchases from "../metaPurchases.js";
 import type * as migration from "../migration.js";
 import type * as promotions from "../promotions.js";
 import type * as reviewTranslations from "../reviewTranslations.js";
@@ -65,6 +66,7 @@ declare const fullApi: ApiFromModules<{
   "lib/reviewDefs": typeof lib_reviewDefs;
   "lib/server": typeof lib_server;
   links: typeof links;
+  metaPurchases: typeof metaPurchases;
   migration: typeof migration;
   promotions: typeof promotions;
   reviewTranslations: typeof reviewTranslations;

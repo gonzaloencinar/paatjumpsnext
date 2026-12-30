@@ -144,12 +144,21 @@ export async function redirectToCheckout(locale?: string) {
   // Atribución (lib/attribution.ts): volcar los UTMs de la cookie al carrito
   // como atributos ocultos justo antes del salto — vuelven en el pedido vía
   // webhook y alimentan /admin/analytics. Nunca bloquea la compra.
+  const cookieStore = await cookies();
   const attribution = parseAttribution(
-    (await cookies()).get(ATTRIBUTION_COOKIE)?.value,
+    cookieStore.get(ATTRIBUTION_COOKIE)?.value,
   );
-  if (attribution) {
+  const attributes = attribution
+    ? attributionToCartAttributes(attribution)
+    : [];
+  // Cookies del píxel de Meta: unen la compra con el anuncio (convex/metaPurchases.ts).
+  for (const name of ["_fbp", "_fbc"]) {
+    const value = cookieStore.get(name)?.value;
+    if (value && value.length <= 500) attributes.push({ key: name, value });
+  }
+  if (attributes.length) {
     try {
-      await updateCartAttributes(attributionToCartAttributes(attribution));
+      await updateCartAttributes(attributes);
     } catch {
       // Sin atribución el checkout sigue adelante.
     }

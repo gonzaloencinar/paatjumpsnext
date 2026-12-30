@@ -58,6 +58,10 @@ type OrderPayload = {
   financial_status?: string | null;
   fulfillment_status?: string | null;
   source_name?: string | null;
+  client_details?: {
+    browser_ip?: string | null;
+    user_agent?: string | null;
+  } | null;
   landing_site?: string | null;
   referring_site?: string | null;
   note_attributes?: { name?: string; value?: string | null }[];
@@ -83,6 +87,7 @@ type OrderPayload = {
     sku?: string | null;
     variant_title?: string | null;
     product_id?: number | null;
+    variant_id?: number | null;
     discount_allocations?: {
       amount?: string;
       discount_application_index?: number;
@@ -254,6 +259,42 @@ async function handleOrderCreate(order: OrderPayload) {
   }
 }
 
+// Compra → Meta (convex/metaPurchases.ts). Solo pedidos de la tienda online, no
+// los manuales ni los de prueba. Medir nunca hace fallar el webhook.
+async function trackMetaPurchase(order: OrderPayload) {
+  if (!order.id || order.test || order.source_name !== "web") return;
+  const attr = (name: string) =>
+    order.note_attributes?.find((a) => a.name === name)?.value?.trim() ||
+    undefined;
+  try {
+    await convexMutation(api.metaPurchases.enqueue, {
+      purchase: {
+        orderId: order.id,
+        createdAt: isoToMs(order.created_at) ?? Date.now(),
+        value: num(order.total_price) ?? 0,
+        currency: order.currency ?? "EUR",
+        fbp: attr("_fbp"),
+        fbc: attr("_fbc"),
+        ip: order.client_details?.browser_ip ?? undefined,
+        userAgent: order.client_details?.user_agent ?? undefined,
+        items: (order.line_items ?? []).flatMap((item) =>
+          item.variant_id
+            ? [
+                {
+                  id: String(item.variant_id),
+                  quantity: item.quantity ?? 1,
+                  item_price: Number(item.price) || 0,
+                },
+              ]
+            : [],
+        ),
+      },
+    });
+  } catch (error) {
+    console.error("[webhooks/shopify] meta purchase", error);
+  }
+}
+
 // ──────────────────── checkouts/create · checkouts/update ────────────────────
 
 async function handleCheckout(checkout: CheckoutPayload) {
@@ -311,6 +352,9 @@ export async function POST(request: Request) {
       // envío y cancelaciones en tiempo real (los importes de reembolso
       // exactos los reconcilia el cron shopify-sync).
       await handleOrderCreate(body as OrderPayload);
+      if (topic === "orders/create") {
+        await trackMetaPurchase(body as OrderPayload);
+      }
     } else if (topic === "checkouts/create" || topic === "checkouts/update") {
       await handleCheckout(body as CheckoutPayload);
     } else if (topic === "refunds/create") {

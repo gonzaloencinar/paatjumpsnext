@@ -1,7 +1,7 @@
 // Píxel de Meta «Web Paat Jumps» (docs/meta-pixel.md). Es distinto del de
 // FitComba, que vive en la misma cuenta. La compra no se mide aquí sino en el
-// checkout de Shopify, con el píxel personalizado de ese mismo documento.
-const PIXEL_ID = "1887979068783060";
+// servidor, con el webhook de pedidos (convex/metaPurchases.ts).
+export const META_PIXEL_ID = "1887979068783060";
 
 type Fbq = {
   (...args: unknown[]): void;
@@ -45,8 +45,8 @@ function loadPixel(): Fbq {
   document.head.appendChild(script);
 
   // Sin eventos automáticos: Meta no lee botones ni formularios de la tienda.
-  fbq("set", "autoConfig", false, PIXEL_ID);
-  fbq("init", PIXEL_ID);
+  fbq("set", "autoConfig", false, META_PIXEL_ID);
+  fbq("init", META_PIXEL_ID);
   return fbq;
 }
 
