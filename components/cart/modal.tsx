@@ -273,7 +273,7 @@ export default function CartModal() {
                       />
                     </li>
                   </ul>
-                  {showFreeShipping && zone ? (
+                  {zone && !qualifiesFreeShipping ? (
                     <FreeShippingProgress
                       subtotal={shippingBase}
                       currencyCode={currencyCode}

@@ -1,11 +1,11 @@
 "use client";
 
 import clsx from "clsx";
-import { RopeSwatches } from "components/cart/rope-swatches";
 import { useShippingZone } from "components/cart/shipping-context";
 import { useDictionary, useLocale } from "components/i18n/locale-context";
 import { fill } from "lib/i18n/dictionaries";
 import { formatEuros } from "lib/i18n/money";
+import { PackSlots } from "./pack-slots";
 import type { PackChoice } from "./use-pack-choice";
 
 // Selector "1 comba / 2 / 3 / pack mixto" con precio final, ahorro y un
@@ -103,29 +103,12 @@ export function PackOptions({ choice }: { choice: PackChoice }) {
               </label>
 
               {active && count > 1 ? (
-                <div className="flex flex-col gap-4 border-t border-white/10 p-4">
-                  <p className="text-sm text-white/70">
-                    {t.packs.chooseColors}
-                  </p>
-                  {slots.map((rope, i) => (
-                    <div key={i}>
-                      <p className="mb-2 text-sm">
-                        <span className="text-white/70">
-                          {i + 1}. {t.packs.slot[rope.family]}:
-                        </span>{" "}
-                        <span className="font-medium">{rope.color}</span>
-                      </p>
-                      <RopeSwatches
-                        ropes={ropesOf(rope.family)}
-                        selectedId={rope.variant.id}
-                        onSelect={(next) => setSlot(i, next)}
-                        label={(r) =>
-                          fill(t.packs.chooseColor, { title: r.product.title })
-                        }
-                      />
-                    </div>
-                  ))}
-                </div>
+                <PackSlots
+                  key={option.id}
+                  slots={slots}
+                  setSlot={setSlot}
+                  ropesOf={ropesOf}
+                />
               ) : null}
             </div>
           );

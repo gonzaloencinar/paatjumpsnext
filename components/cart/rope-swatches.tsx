@@ -13,15 +13,18 @@ export function RopeSwatches({
   onSelect,
   label,
   disabled,
+  className,
 }: {
   ropes: Rope[];
   selectedId?: string;
   onSelect: (rope: Rope) => void;
   label: (rope: Rope) => string;
   disabled?: boolean;
+  // Columnas de la rejilla.
+  className: string;
 }) {
   return (
-    <ul className="flex flex-wrap gap-1.5">
+    <ul className={clsx("grid gap-2", className)}>
       {ropes.map((rope) => {
         const active = rope.variant.id === selectedId;
         return (
@@ -34,7 +37,7 @@ export function RopeSwatches({
               disabled={disabled}
               onClick={() => onSelect(rope)}
               className={clsx(
-                "block size-11 overflow-hidden rounded-[10px] bg-panel ring-2 transition disabled:cursor-wait disabled:opacity-60",
+                "relative block aspect-square w-full overflow-hidden rounded-[14px] bg-panel ring-2 transition disabled:cursor-wait disabled:opacity-60",
                 active
                   ? "ring-orange-500"
                   : "ring-transparent hover:ring-white/40",
@@ -43,9 +46,9 @@ export function RopeSwatches({
               <Image
                 src={rope.product.featuredImage.url}
                 alt=""
-                width={44}
-                height={44}
-                className="size-full object-cover"
+                fill
+                sizes="(min-width: 640px) 110px, 22vw"
+                className="object-cover"
               />
             </button>
           </li>

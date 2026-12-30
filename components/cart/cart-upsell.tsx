@@ -128,6 +128,7 @@ export function CartUpsell({
 
       <div className="mt-3">
         <RopeSwatches
+          className="grid-cols-4"
           ropes={active.ropes}
           onSelect={add}
           disabled={isPending}
