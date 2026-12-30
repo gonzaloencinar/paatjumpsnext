@@ -1,3 +1,4 @@
+import { MetaViewContent } from "components/analytics/meta-pixel";
 import { QuickAddButton } from "components/cart/quick-add-button";
 import { GridTileImage } from "components/grid/tile";
 import Footer from "components/layout/footer";
@@ -175,6 +176,15 @@ export default async function ProductPage(props: {
           __html: JSON.stringify(breadcrumbJsonLd),
         }}
       />
+      {product.variants[0] ? (
+        <MetaViewContent
+          productId={product.id}
+          variantId={product.variants[0].id}
+          title={product.title}
+          price={Number(minVariantPrice.amount)}
+          currency={minVariantPrice.currencyCode}
+        />
+      ) : null}
       <div className="mx-1.5 mt-1.5 md:mx-2.5 md:mt-2.5">
         <div className="glow-panel grain relative rounded-[20px] px-2 pt-20 pb-6 md:rounded-[24px] md:px-6 md:pt-24">
           <div className="relative z-10 mx-auto flex max-w-(--breakpoint-xl) flex-col gap-8 lg:flex-row lg:items-start lg:gap-14">

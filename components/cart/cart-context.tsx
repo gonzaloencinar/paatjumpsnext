@@ -1,5 +1,6 @@
 "use client";
 
+import { trackMetaAddToCart } from "lib/meta-pixel";
 import { cartRopeCounts, packSaving } from "lib/packs";
 import type {
   Cart,
@@ -214,6 +215,15 @@ export function useCart() {
 
   const addCartItem = (variant: ProductVariant, product: CartProduct) => {
     updateOptimisticCart({ type: "ADD_ITEM", payload: { variant, product } });
+    trackMetaAddToCart(
+      {
+        productId: product.id,
+        variantId: variant.id,
+        quantity: 1,
+        price: Number(variant.price.amount),
+      },
+      variant.price.currencyCode,
+    );
   };
 
   return useMemo(

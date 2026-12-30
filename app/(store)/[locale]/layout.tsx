@@ -1,4 +1,5 @@
 import { AttributionTracker } from "components/analytics/attribution-tracker";
+import { MetaPixel } from "components/analytics/meta-pixel";
 import { VisitTracker } from "components/analytics/visit-tracker";
 import { CartProvider } from "components/cart/cart-context";
 import { RopesProvider } from "components/cart/ropes-context";
@@ -163,6 +164,7 @@ export default async function StoreLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteJsonLd) }}
         />
+        <MetaPixel />
         <LocaleProvider
           locale={locale}
           dictionary={getClientDictionary(locale)}
