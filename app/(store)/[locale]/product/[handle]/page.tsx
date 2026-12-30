@@ -157,22 +157,26 @@ export default async function ProductPage(props: {
       <div className="mx-1.5 mt-1.5 md:mx-2.5 md:mt-2.5">
         <div className="glow-panel grain relative rounded-[20px] px-2 pt-20 pb-6 md:rounded-[24px] md:px-6 md:pt-24">
           <div className="relative z-10 mx-auto flex max-w-(--breakpoint-xl) flex-col gap-8 lg:flex-row lg:items-start lg:gap-14">
-            <div className="w-full lg:basis-1/2">
-              <Suspense
-                fallback={
-                  <div className="relative aspect-square w-full overflow-hidden rounded-[20px] bg-cell" />
-                }
-              >
-                <Gallery
-                  images={product.images.slice(0, 5).map((image: Image) => ({
-                    src: image.url,
-                    altText: image.altText,
-                  }))}
-                />
-              </Suspense>
+            {/* Las fotos se quedan fijas y solo se desplaza la columna de compra.
+                El ancho máximo hace que foto + miniaturas quepan en pantalla. */}
+            <div className="w-full lg:sticky lg:top-(--header-h) lg:basis-1/2">
+              <div className="lg:mx-auto lg:max-w-[max(360px,calc((100svh-var(--header-h)-2.5rem)/1.22))]">
+                <Suspense
+                  fallback={
+                    <div className="relative aspect-square w-full overflow-hidden rounded-[20px] bg-cell" />
+                  }
+                >
+                  <Gallery
+                    images={product.images.slice(0, 5).map((image: Image) => ({
+                      src: image.url,
+                      altText: image.altText,
+                    }))}
+                  />
+                </Suspense>
+              </div>
             </div>
 
-            <div className="px-3 lg:sticky lg:top-(--header-h) lg:basis-1/2 lg:px-0 lg:py-6">
+            <div className="px-3 lg:basis-1/2 lg:px-0 lg:py-6">
               <Suspense fallback={null}>
                 <ProductDescription product={product} />
               </Suspense>
