@@ -7,7 +7,9 @@ import {
   languageAlternates,
   pagePath,
   productPath,
+  returnsPath,
 } from "lib/i18n/routes";
+import { RETURNS_UPDATED_AT } from "lib/i18n/returns-policy";
 import {
   getAllProductsForSitemap,
   getCollections,
@@ -43,7 +45,10 @@ function localized(
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   validateEnvironmentVariables();
 
-  const routesMap = localized(homePath, new Date().toISOString());
+  const routesMap = [
+    ...localized(homePath, new Date().toISOString()),
+    ...localized(returnsPath, new Date(RETURNS_UPDATED_AT).toISOString()),
+  ];
 
   const collectionsPromise = getCollections().then((collections) =>
     collections

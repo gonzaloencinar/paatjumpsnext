@@ -44,6 +44,16 @@ const PRODUCTS_ROOT: Record<Locale, string> = {
   nl: "producten",
   de: "produkte",
 };
+// Returns policy page (internal route /returns).
+const RETURNS_SLUG: Record<Locale, string> = {
+  es: "politica-de-devoluciones",
+  en: "returns-policy",
+  it: "politica-di-reso",
+  pt: "politica-de-devolucoes",
+  fr: "politique-de-retour",
+  nl: "retourbeleid",
+  de: "rueckgaberichtlinie",
+};
 
 // Category subslug per locale, keyed by canonical collection handle.
 const CATEGORY_SUBSLUG: Record<string, Record<Locale, string>> = {
@@ -259,6 +269,10 @@ export function productPath(locale: Locale, handle: string): string {
   );
 }
 
+export function returnsPath(locale: Locale): string {
+  return withPrefix(locale, `/${RETURNS_SLUG[locale]}`);
+}
+
 export function pagePath(locale: Locale, handle: string): string {
   return withPrefix(locale, `/${handle}`);
 }
@@ -297,6 +311,7 @@ export function publicToInternal(locale: Locale, publicRel: string): string {
   if (first === PRODUCTS_ROOT[locale] && second) {
     return `/product/${SLUG_TO_HANDLE[locale][second] ?? second}`;
   }
+  if (first === RETURNS_SLUG[locale] && !second) return "/returns";
   return publicRel;
 }
 
@@ -315,6 +330,7 @@ export function legacyRedirect(pathname: string): string | null {
   if (first === "search")
     return second ? categoryPath(locale, second) : browsePath(locale);
   if (first === "product" && second) return productPath(locale, second);
+  if (first === "returns" && !second) return returnsPath(locale);
   return null;
 }
 
@@ -344,5 +360,6 @@ export function translatePath(
   if (first === PRODUCTS_ROOT[from] && second) {
     return productPath(to, SLUG_TO_HANDLE[from][second] ?? second);
   }
+  if (first === RETURNS_SLUG[from] && !second) return returnsPath(to);
   return withPrefix(to, rel); // static page / unknown
 }

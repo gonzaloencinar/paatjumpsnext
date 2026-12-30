@@ -9,7 +9,9 @@ import {
   COL_BEADED,
   COL_PVC,
   pagePath,
+  returnsPath,
 } from "lib/i18n/routes";
+import { returnsPolicy } from "lib/i18n/returns-policy";
 import { getDictionary } from "lib/i18n/dictionaries";
 import { Suspense } from "react";
 
@@ -53,7 +55,13 @@ export default async function Footer({
           >
             <FooterMenu menu={footerMenu} />
           </Suspense>
-          <p className="mt-20 text-[13px] text-white/90 md:mt-28">
+          <Link
+            href={returnsPath(locale)}
+            className="mt-20 inline-block text-[13px] text-white/90 transition-opacity hover:opacity-85 md:mt-28"
+          >
+            {returnsPolicy[locale].title}
+          </Link>
+          <p className="mt-2 text-[13px] text-white/90">
             &copy; {copyrightDate} {copyrightName}
             {copyrightName.length && !copyrightName.endsWith(".")
               ? "."
