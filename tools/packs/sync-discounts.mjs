@@ -151,6 +151,8 @@ for (const { tag, collectionId, unitPrice } of [segmentada, pvc]) {
   }
 }
 
+// Tramos creados por este script, incluidos los que ya no hagan falta.
+const TIER_TITLE = /^Pack \d+ combas (segmentadas|PVC)$/;
 const titles = new Set(desired.map((d) => d.title));
 const nodes = await admin(
   `{ automaticDiscountNodes(first: 100) { nodes { id automaticDiscount {
@@ -159,20 +161,24 @@ const nodes = await admin(
 );
 const existing = new Map();
 for (const { id, automaticDiscount: d } of nodes.nodes) {
-  if (d.title && titles.has(d.title)) existing.set(d.title, { id, ...d });
+  if (titles.has(d.title) || TIER_TITLE.test(d.title ?? "")) {
+    existing.set(d.title, { id, ...d });
+  }
+}
+
+async function deactivate({ id, title }) {
+  await admin(
+    `mutation($id: ID!) { discountAutomaticDeactivate(id: $id) {
+      userErrors { message } } }`,
+    { id },
+  );
+  console.log(`desactivado  ${title}`);
 }
 
 const mode = process.argv[2];
+const active = [...existing.values()].filter((d) => d.status === "ACTIVE");
 if (mode === "--off") {
-  for (const { id, title, status } of existing.values()) {
-    if (status !== "ACTIVE") continue;
-    await admin(
-      `mutation($id: ID!) { discountAutomaticDeactivate(id: $id) {
-        userErrors { message } } }`,
-      { id },
-    );
-    console.log(`desactivado  ${title}`);
-  }
+  for (const discount of active) await deactivate(discount);
 } else {
   for (const { title, kind, summary, input } of desired) {
     const current = existing.get(title);
@@ -191,6 +197,11 @@ if (mode === "--off") {
     console.log(
       `${mode === "--apply" ? "hecho" : "pendiente"}  ${verb === "Create" ? "crear     " : "actualizar"}  ${title}: ${summary}`,
     );
+  }
+  // Un tramo antiguo que ya no toca seguiría rebajando de más.
+  for (const discount of active.filter((d) => !titles.has(d.title))) {
+    if (mode === "--apply") await deactivate(discount);
+    else console.log(`pendiente  desactivar  ${discount.title}`);
   }
   if (mode !== "--apply") console.log("\nNada cambiado. Repite con --apply.");
 }
