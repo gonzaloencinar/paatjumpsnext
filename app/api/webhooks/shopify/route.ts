@@ -258,10 +258,15 @@ async function handleOrderCreate(order: OrderPayload) {
   }
 }
 
+// Origen de los pedidos de la tienda: los carritos se crean con la Storefront
+// API, así que Shopify pone el canal de nuestra app en vez de "web".
+const STORE_SOURCES = ["web", "channel:29425996"];
+
 // Compra → Meta (convex/metaPurchases.ts). Solo pedidos de la tienda online, no
 // los manuales ni los de prueba. Medir nunca hace fallar el webhook.
 async function trackMetaPurchase(order: OrderPayload) {
-  if (!order.id || order.test || order.source_name !== "web") return;
+  if (!order.id || order.test) return;
+  if (!STORE_SOURCES.includes(order.source_name ?? "")) return;
   const attr = (name: string) =>
     order.note_attributes?.find((a) => a.name === name)?.value?.trim() ||
     undefined;
