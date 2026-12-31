@@ -40,6 +40,37 @@ async function creditNoteByRefund(
     .unique();
 }
 
+// ─────────────────────────── pausa sin cuota ───────────────────────────
+
+const PAUSE_KEY = "holded_paused_until";
+
+const pauseRow = (ctx: QueryCtx | MutationCtx) =>
+  ctx.db
+    .query("sync_state")
+    .withIndex("by_key", (q) => q.eq("key", PAUSE_KEY))
+    .unique();
+
+// Hasta cuándo no hay que llamar a Holded (ms epoch; 0 = sin pausa)
+export const holdedPausedUntil = query({
+  args: { serverKey: v.string() },
+  handler: async (ctx, { serverKey }): Promise<number> => {
+    assertServerKey(serverKey);
+    return ((await pauseRow(ctx))?.value as number | undefined) ?? 0;
+  },
+});
+
+export const pauseHolded = mutation({
+  args: { serverKey: v.string(), until: v.number() },
+  handler: async (ctx, { serverKey, until }) => {
+    assertServerKey(serverKey);
+    const row = await pauseRow(ctx);
+    const fields = { value: until, updatedAt: Date.now() };
+    if (row) await ctx.db.patch("sync_state", row._id, fields);
+    else await ctx.db.insert("sync_state", { key: PAUSE_KEY, ...fields });
+    return null;
+  },
+});
+
 // ─────────────────────────── tickets: lecturas ───────────────────────────
 
 // Fila de estado del ticket de un pedido (claim/idempotencia en lib)

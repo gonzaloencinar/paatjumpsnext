@@ -14,12 +14,7 @@
 
 import { api } from "@/convex/_generated/api";
 import { convexMutation, convexQuery } from "@/lib/convex/server";
-import {
-  hasHoldedKey,
-  holdedFetch,
-  isRateLimited,
-  isTransient,
-} from "./client";
+import { hasHoldedKey, holdedFetch, holdedReady, isTransient } from "./client";
 import { issueDocument, type DocumentPatch } from "./document";
 
 // Los pedidos anteriores a esta fecha los emite el backfill (sin email);
@@ -463,7 +458,7 @@ export type IssueResult = {
   documentNumber?: string | null;
   detail?: string;
   emailed?: boolean;
-  rateLimited?: boolean; // Holded sin cuota: no seguir con el resto
+  paused?: boolean; // sin cuota o caído: no seguir con el resto
 };
 
 type OrderRow = {
@@ -621,7 +616,7 @@ export async function issueReceiptForOrder(
       orderName: row.name ?? undefined,
       status: "error",
       detail: message,
-      rateLimited: isRateLimited(error),
+      paused: isTransient(error),
     };
   }
 }
@@ -658,13 +653,13 @@ async function pendingOrders(range: {
 
 // Para el cron: factura (y envía por email) los pedidos nuevos.
 export async function invoiceNewOrders(limit = 5): Promise<IssueResult[]> {
-  if (!hasHoldedKey()) return [];
+  if (!(await holdedReady())) return [];
   const rows = await pendingOrders({ since: HOLDED_AUTO_SINCE, limit });
   const results: IssueResult[] = [];
   for (const row of rows) {
     const result = await issueReceiptForOrder(row, { sendEmail: true });
     results.push(result);
-    if (result.rateLimited) break;
+    if (result.paused) break;
   }
   return results;
 }
@@ -672,12 +667,13 @@ export async function invoiceNewOrders(limit = 5): Promise<IssueResult[]> {
 // Para el backfill: pedidos históricos, sin email.
 export async function backfillOldOrders(limit = 30): Promise<IssueResult[]> {
   if (!hasHoldedKey()) throw new Error("HOLDED_API_KEY no configurada");
+  if (!(await holdedReady())) throw new Error("Holded en pausa (sin cuota)");
   const rows = await pendingOrders({ before: HOLDED_AUTO_SINCE, limit });
   const results: IssueResult[] = [];
   for (const row of rows) {
     const result = await issueReceiptForOrder(row, { sendEmail: false });
     results.push(result);
-    if (result.rateLimited) break;
+    if (result.paused) break;
   }
   return results;
 }

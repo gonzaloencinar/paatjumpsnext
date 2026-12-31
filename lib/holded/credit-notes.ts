@@ -19,7 +19,7 @@
 
 import { api } from "@/convex/_generated/api";
 import { convexMutation, convexQuery } from "@/lib/convex/server";
-import { hasHoldedKey, isRateLimited, isTransient } from "./client";
+import { holdedReady, isTransient } from "./client";
 import { issueDocument, type DocumentPatch } from "./document";
 import {
   ensureContact,
@@ -331,7 +331,7 @@ export type CreditNoteResult = {
   status: "created" | "skipped" | "error";
   documentNumber?: string | null;
   detail?: string;
-  rateLimited?: boolean; // Holded sin cuota: no seguir con el resto
+  paused?: boolean; // sin cuota o caído: no seguir con el resto
 };
 
 // Patch de la fila de estado (convención de convex/billing.ts: clave ausente
@@ -354,7 +354,7 @@ async function saveCreditNoteRow(refundId: string, patch: CreditNotePatch) {
 export async function issueCreditNotesForOrder(
   orderId: number,
 ): Promise<CreditNoteResult[]> {
-  if (!hasHoldedKey()) return [];
+  if (!(await holdedReady())) return [];
 
   const invoice = await convexQuery(api.billing.invoiceByOrderId, { orderId });
   // Sin ticket emitido no hay nada que rectificar (si la devolución llegó
@@ -452,9 +452,9 @@ export async function issueCreditNotesForOrder(
         orderName: order.name,
         status: "error",
         detail: message,
-        rateLimited: isRateLimited(error),
+        paused: isTransient(error),
       });
-      if (isRateLimited(error)) break;
+      if (isTransient(error)) break;
     }
   }
   return results;
@@ -465,7 +465,7 @@ export async function issueCreditNotesForOrder(
 export async function reconcileRefundCreditNotes(
   limit = 10,
 ): Promise<CreditNoteResult[]> {
-  if (!hasHoldedKey()) return [];
+  if (!(await holdedReady())) return [];
 
   // Pedidos facturados con totalRefunded > 0 + sus abonos (convex/billing.ts)
   const { orders: refunded, notes } = await convexQuery(
@@ -495,7 +495,7 @@ export async function reconcileRefundCreditNotes(
   const results: CreditNoteResult[] = [];
   for (const o of pending) {
     results.push(...(await issueCreditNotesForOrder(o.orderId)));
-    if (results.some((r) => r.rateLimited)) break;
+    if (results.some((r) => r.paused)) break;
   }
   return results;
 }

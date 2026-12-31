@@ -1,12 +1,32 @@
 // Cliente mínimo de la API v2 de Holded (https://api.holded.com/api/v2).
 // Auth por API key (env HOLDED_API_KEY, en Convex) con `Authorization: Bearer`.
 // Límites de la API: 100 peticiones/minuto y una cuota por periodo de cuenta;
-// los dos responden 429.
+// los dos responden 429. Para no gastarla en balde, tras un 429 o una caída se
+// deja de llamar hasta la hora que diga Holded (holdedReady).
+
+import { api } from "@/convex/_generated/api";
+import { convexMutation, convexQuery } from "@/lib/convex/server";
 
 const BASE = "https://api.holded.com/api/v2";
 
 export function hasHoldedKey() {
   return Boolean(process.env.HOLDED_API_KEY);
+}
+
+// Hay clave y no estamos en pausa. Se mira antes de cada tanda de documentos.
+export async function holdedReady() {
+  if (!hasHoldedKey()) return false;
+  const until = await convexQuery(api.billing.holdedPausedUntil, {});
+  return until <= Date.now();
+}
+
+const HOUR = 3600_000;
+
+// Sin Retry-After, una hora. Con él, un día como mucho: si se amplía la cuota
+// antes de tiempo, se nota sin tocar nada.
+function pauseMs(retryAfter: string | null) {
+  const seconds = Number(retryAfter);
+  return seconds > 0 ? Math.min(seconds * 1000, 24 * HOUR) : HOUR;
 }
 
 type Method = "GET" | "POST" | "PUT" | "DELETE";
@@ -45,6 +65,19 @@ export async function holdedFetch<T>(
   const qs = init?.query ? `?${new URLSearchParams(init.query)}` : "";
   let res: Response;
   let text: string;
+  const fail = async (
+    message: string,
+    status: number | null,
+    retryAfter: string | null = null,
+  ) => {
+    const error = new HoldedError(message, method, status);
+    if (isTransient(error)) {
+      await convexMutation(api.billing.pauseHolded, {
+        until: Date.now() + pauseMs(retryAfter),
+      });
+    }
+    return error;
+  };
   try {
     res = await fetch(`${BASE}${path}${qs}`, {
       method,
@@ -58,13 +91,13 @@ export async function holdedFetch<T>(
     });
     text = await res.text();
   } catch (error) {
-    throw new HoldedError(`Holded ${method} ${path}: ${error}`, method, null);
+    throw await fail(`Holded ${method} ${path}: ${error}`, null);
   }
   if (!res.ok) {
-    throw new HoldedError(
+    throw await fail(
       `Holded ${method} ${path}: ${res.status} ${text.slice(0, 400)}`,
-      method,
       res.status,
+      res.headers.get("retry-after"),
     );
   }
   return (text ? JSON.parse(text) : {}) as T;

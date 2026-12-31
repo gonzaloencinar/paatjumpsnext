@@ -134,8 +134,13 @@ ejecuciones a la vez no duplican documentos. Cada paso se guarda al terminar:
 si algo se corta, el siguiente intento sigue por donde iba con el mismo
 documento.
 
-Sin cuota (429) o con Holded caído al leer, no se gastan intentos: se vuelve a
-probar cada 10 minutos hasta que funcione. El resto de fallos sí cuentan.
+Sin cuota (429) o con Holded caído al leer, no se gastan intentos y se deja de
+llamar a Holded: hasta la hora que indique su `Retry-After` (un día como mucho)
+o, si no la da, una hora. La pausa se guarda en `sync_state`, clave
+`holded_paused_until`; borrar esa fila la quita. El resto de fallos sí cuentan.
+
+**Consumo:** 8 llamadas por ticket (9 si el cliente es nuevo en Holded) y 7–8
+por rectificativa. Sin nada pendiente, ninguna.
 
 ### Separación backfill / automático
 
