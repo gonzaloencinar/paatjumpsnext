@@ -36,7 +36,7 @@ export async function Navbar({ locale }: { locale: Locale }) {
       <Link
         href={localeHref(locale, "/")}
         prefetch={true}
-        className="flex h-[42px] items-center rounded-full bg-desk px-5"
+        className="flex h-[42px] items-center rounded-full bg-desk px-5 max-[359px]:px-3"
         aria-label={SITE_NAME}
       >
         <LogoIcon className="h-6 w-auto" />
@@ -51,7 +51,7 @@ export async function Navbar({ locale }: { locale: Locale }) {
           <Search />
         </Suspense>
       </div>
-      <div className="mx-1 hidden md:block lg:mx-2">
+      <div className="mr-1 ml-auto md:ml-1 lg:mx-2">
         <LanguageSwitcher />
       </div>
       <div className="flex items-center gap-1">

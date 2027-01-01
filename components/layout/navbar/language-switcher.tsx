@@ -37,7 +37,7 @@ function Flag({ locale }: { locale: Locale }) {
  * navigating: the proxy resolves the visitor's locale from that cookie ahead of
  * the URL, so without it going back to Spanish would bounce (see proxy.ts).
  */
-export function LanguageLinks({
+function LanguageLinks({
   onSelect,
   className,
 }: {
@@ -110,10 +110,10 @@ export default function LanguageSwitcher() {
     <details ref={ref} className="group/lang relative">
       <summary
         aria-label={`${t.nav.language}: ${localeName(locale)}`}
-        className="flex h-[38px] cursor-pointer list-none items-center gap-1.5 rounded-full px-3 text-white transition-colors group-open/lang:bg-white/10 hover:bg-white/10 [&::-webkit-details-marker]:hidden"
+        className="flex h-[42px] cursor-pointer list-none items-center gap-1.5 rounded-full px-3 max-[359px]:px-2 md:h-[38px] text-white transition-colors group-open/lang:bg-white/10 hover:bg-white/10 [&::-webkit-details-marker]:hidden"
       >
         <Flag locale={locale} />
-        <ChevronDownIcon className="h-3 w-3 stroke-2 transition-transform duration-200 group-open/lang:rotate-180" />
+        <ChevronDownIcon className="h-3 w-3 max-[359px]:hidden stroke-2 transition-transform duration-200 group-open/lang:rotate-180" />
       </summary>
       <LanguageLinks
         onSelect={() => {
