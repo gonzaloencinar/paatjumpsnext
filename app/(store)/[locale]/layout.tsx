@@ -1,5 +1,13 @@
 import { AttributionTracker } from "components/analytics/attribution-tracker";
 import { MetaPixel } from "components/analytics/meta-pixel";
+import {
+  ShopifyCartEvents,
+  ShopifyPageView,
+} from "components/analytics/shopify-events";
+import {
+  ShopifyScripts,
+  shopifyAnalyticsEnabled,
+} from "components/analytics/shopify-scripts";
 import { VisitTracker } from "components/analytics/visit-tracker";
 import { CartProvider } from "components/cart/cart-context";
 import { RopesProvider } from "components/cart/ropes-context";
@@ -33,7 +41,7 @@ import { shippingZone } from "lib/shipping";
 import { baseUrl, cn } from "lib/utils";
 import { cookies, headers } from "next/headers";
 import Script from "next/script";
-import { ReactNode } from "react";
+import { ReactNode, Suspense } from "react";
 import { Toaster } from "sonner";
 import "../../globals.css";
 
@@ -164,7 +172,14 @@ export default async function StoreLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteJsonLd) }}
         />
+        <ShopifyScripts locale={locale} country={country} />
         <MetaPixel />
+        {shopifyAnalyticsEnabled ? (
+          <Suspense fallback={null}>
+            <ShopifyPageView />
+            <ShopifyCartEvents cartPromise={cart} />
+          </Suspense>
+        ) : null}
         <LocaleProvider
           locale={locale}
           dictionary={getClientDictionary(locale)}

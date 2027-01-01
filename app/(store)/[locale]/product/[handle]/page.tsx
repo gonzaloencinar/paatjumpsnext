@@ -1,4 +1,5 @@
 import { MetaViewContent } from "components/analytics/meta-pixel";
+import { ShopifyProductView } from "components/analytics/shopify-events";
 import { QuickAddButton } from "components/cart/quick-add-button";
 import { GridTileImage } from "components/grid/tile";
 import Footer from "components/layout/footer";
@@ -177,13 +178,23 @@ export default async function ProductPage(props: {
         }}
       />
       {product.variants[0] ? (
-        <MetaViewContent
-          productId={product.id}
-          variantId={product.variants[0].id}
-          title={product.title}
-          price={Number(minVariantPrice.amount)}
-          currency={minVariantPrice.currencyCode}
-        />
+        <>
+          <MetaViewContent
+            productId={product.id}
+            variantId={product.variants[0].id}
+            title={product.title}
+            price={Number(minVariantPrice.amount)}
+            currency={minVariantPrice.currencyCode}
+          />
+          <ShopifyProductView
+            id={product.id}
+            title={product.title}
+            variantId={product.variants[0].id}
+            variantTitle={product.variants[0].title}
+            amount={product.variants[0].price.amount}
+            currencyCode={product.variants[0].price.currencyCode}
+          />
+        </>
       ) : null}
       <div className="mx-1.5 mt-1.5 md:mx-2.5 md:mt-2.5">
         <div className="glow-panel grain relative rounded-[20px] px-2 pt-20 pb-6 md:rounded-[24px] md:px-6 md:pt-24">

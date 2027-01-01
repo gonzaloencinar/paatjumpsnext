@@ -1,3 +1,4 @@
+import { ShopifySearchView } from "components/analytics/shopify-events";
 import Grid from "components/grid";
 import ProductGridItems from "components/layout/product-grid-items";
 import { getRefineCategories } from "components/layout/search/refine/categories";
@@ -57,6 +58,7 @@ export default async function SearchPage(props: {
 
   return (
     <>
+      {searchValue ? <ShopifySearchView term={searchValue} /> : null}
       {!searchValue ? (
         <header className="mb-10 max-w-3xl px-2">
           <h1 className="display-2">{t.search.h1}</h1>

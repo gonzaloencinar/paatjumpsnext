@@ -13,6 +13,7 @@
     "@convex-dev/auth": "^0.0.94",
     "@headlessui/react": "^2.2.0",
     "@heroicons/react": "^2.2.0",
+    "@shopify/hydrogen": "2026.10.5",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "convex": "^1.43.0",

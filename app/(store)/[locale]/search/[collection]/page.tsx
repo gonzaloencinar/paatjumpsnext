@@ -3,6 +3,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { PlusIcon } from "@heroicons/react/24/outline";
+import { ShopifyCollectionView } from "components/analytics/shopify-events";
 import Grid from "components/grid";
 import ProductGridItems from "components/layout/product-grid-items";
 import { getRefineCategories } from "components/layout/search/refine/categories";
@@ -81,6 +82,7 @@ export default async function CategoryPage(props: {
 
   return (
     <section>
+      <ShopifyCollectionView id={collection.id} handle={collection.handle} />
       <CollectionJsonLd
         locale={locale}
         collectionTitle={collection.title}
