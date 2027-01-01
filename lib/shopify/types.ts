@@ -118,6 +118,7 @@ export type ShopifyCart = {
 };
 
 export type ShopifyCollection = {
+  id: string;
   handle: string;
   title: string;
   description: string;
@@ -333,6 +334,11 @@ export type ShopifyMenuOperation = {
 export type ShopifyPageOperation = {
   data: { pageByHandle: Page };
   variables: StorefrontContext & { handle: string };
+};
+
+export type ShopifyPrivacyPolicyOperation = {
+  data: { shop: { privacyPolicy: { body: string } | null } };
+  variables: StorefrontContext;
 };
 
 export type ShopifyPagesOperation = {

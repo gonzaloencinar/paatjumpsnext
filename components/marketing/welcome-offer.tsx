@@ -6,7 +6,7 @@ import { useDictionary, useLocale } from "components/i18n/locale-context";
 import { FreeShippingBar } from "components/marketing/free-shipping-bar";
 import { PillArrow, pillClass, PillLabel } from "components/pill";
 import { fill } from "lib/i18n/fill";
-import { pagePath } from "lib/i18n/routes";
+import { privacyPath } from "lib/i18n/routes";
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
@@ -257,7 +257,7 @@ export function WelcomeOffer({
                   <p className="text-xs leading-relaxed text-white/70">
                     {t.legal}{" "}
                     <Link
-                      href={pagePath(locale, "politica-de-privacidad")}
+                      href={privacyPath(locale)}
                       target="_blank"
                       className="underline underline-offset-2 transition-colors hover:text-orange-400"
                     >

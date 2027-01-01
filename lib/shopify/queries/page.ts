@@ -28,6 +28,17 @@ export const getPageQuery = /* GraphQL */ `
   ${pageFragment}
 `;
 
+export const getPrivacyPolicyQuery = /* GraphQL */ `
+  query getPrivacyPolicy($language: LanguageCode)
+  @inContext(language: $language) {
+    shop {
+      privacyPolicy {
+        body
+      }
+    }
+  }
+`;
+
 export const getPagesQuery = /* GraphQL */ `
   query getPages($language: LanguageCode) @inContext(language: $language) {
     pages(first: 100) {

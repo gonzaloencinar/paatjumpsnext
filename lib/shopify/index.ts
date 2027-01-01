@@ -30,7 +30,11 @@ import {
   getCollectionsQuery,
 } from "./queries/collection";
 import { getMenuQuery } from "./queries/menu";
-import { getPageQuery, getPagesQuery } from "./queries/page";
+import {
+  getPageQuery,
+  getPagesQuery,
+  getPrivacyPolicyQuery,
+} from "./queries/page";
 import {
   getProductRecommendationsQuery,
   getProductsSitemapQuery,
@@ -66,6 +70,7 @@ import {
   ShopifyCreateCartOperation,
   ShopifyMenuOperation,
   ShopifyPageOperation,
+  ShopifyPrivacyPolicyOperation,
   ShopifyPagesOperation,
   ShopifyProductRecommendationsOperation,
   ShopifyProductsSitemapOperation,
@@ -90,6 +95,18 @@ async function cartBuyerContext(): Promise<{
     country: cookieStore.get(COUNTRY_COOKIE)?.value || "ES",
     language: localeToLanguage(locale),
   };
+}
+
+// Cookies de sesión de Shopify del visitante. Con ellas la checkoutUrl lleva su
+// sesión y su consentimiento, y Shopify une la visita con la compra (tasa de
+// conversión, docs/shopify-analitica.md).
+async function shopifySessionHeaders(): Promise<HeadersInit | undefined> {
+  const session = (await cookies())
+    .getAll()
+    .filter(({ name }) => name.startsWith("_shopify_"))
+    .map(({ name, value }) => `${name}=${value}`)
+    .join("; ");
+  return session ? { cookie: session } : undefined;
 }
 
 const reshapeCart = (cart: ShopifyCart): Cart => {
@@ -135,6 +152,7 @@ const reshapeCollections = (collections: ShopifyCollection[]) => {
 export async function createCart(): Promise<Cart> {
   const context = await cartBuyerContext();
   const res = await shopifyFetch<ShopifyCreateCartOperation>({
+    headers: await shopifySessionHeaders(),
     query: createCartMutation,
     variables: { ...context },
   });
@@ -148,6 +166,7 @@ export async function addToCart(
   const cartId = (await cookies()).get("cartId")?.value!;
   const context = await cartBuyerContext();
   const res = await shopifyFetch<ShopifyAddToCartOperation>({
+    headers: await shopifySessionHeaders(),
     query: addToCartMutation,
     variables: {
       cartId,
@@ -162,6 +181,7 @@ export async function removeFromCart(lineIds: string[]): Promise<Cart> {
   const cartId = (await cookies()).get("cartId")?.value!;
   const context = await cartBuyerContext();
   const res = await shopifyFetch<ShopifyRemoveFromCartOperation>({
+    headers: await shopifySessionHeaders(),
     query: removeFromCartMutation,
     variables: {
       cartId,
@@ -179,6 +199,7 @@ export async function updateCart(
   const cartId = (await cookies()).get("cartId")?.value!;
   const context = await cartBuyerContext();
   const res = await shopifyFetch<ShopifyUpdateCartOperation>({
+    headers: await shopifySessionHeaders(),
     query: editCartItemsMutation,
     variables: {
       cartId,
@@ -200,6 +221,7 @@ export async function applyCartDiscount(
   if (!cartId) return false;
   const context = await cartBuyerContext();
   const res = await shopifyFetch<ShopifyApplyDiscountOperation>({
+    headers: await shopifySessionHeaders(),
     query: applyDiscountMutation,
     variables: { cartId, discountCodes, ...context },
   });
@@ -216,6 +238,7 @@ export async function updateCartAttributes(
   const cartId = (await cookies()).get("cartId")?.value;
   if (!cartId || attributes.length === 0) return;
   await shopifyFetch<ShopifyUpdateCartAttributesOperation>({
+    headers: await shopifySessionHeaders(),
     query: updateCartAttributesMutation,
     variables: { cartId, attributes },
   });
@@ -234,6 +257,7 @@ export async function getCart(): Promise<Cart | undefined> {
 
   const context = await cartBuyerContext();
   const res = await shopifyFetch<ShopifyCartOperation>({
+    headers: await shopifySessionHeaders(),
     query: getCartQuery,
     variables: { cartId, ...context },
   });
@@ -371,6 +395,7 @@ export async function getCollections(
     console.log("Skipping getCollections - Shopify not configured");
     return [
       {
+        id: "",
         handle: "",
         title: "All",
         description: "All products",
@@ -390,6 +415,7 @@ export async function getCollections(
   const shopifyCollections = removeEdgesAndNodes(res.body?.data?.collections);
   const collections = [
     {
+      id: "",
       handle: "",
       title: "All",
       description: "All products",
@@ -451,6 +477,21 @@ export async function getPage(
   });
 
   return res.body.data.pageByHandle;
+}
+
+// Cuerpo HTML de la política de privacidad (Shopify → Configuración → Políticas).
+export async function getPrivacyPolicy(
+  locale: Locale = defaultLocale,
+): Promise<string | null> {
+  "use cache";
+  cacheLife("hours");
+
+  const res = await shopifyFetch<ShopifyPrivacyPolicyOperation>({
+    query: getPrivacyPolicyQuery,
+    variables: { language: localeToLanguage(locale) },
+  });
+
+  return res.body.data.shop.privacyPolicy?.body ?? null;
 }
 
 export async function getPages(

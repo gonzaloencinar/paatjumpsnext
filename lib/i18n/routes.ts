@@ -54,6 +54,16 @@ const RETURNS_SLUG: Record<Locale, string> = {
   nl: "retourbeleid",
   de: "rueckgaberichtlinie",
 };
+// Privacy policy page (internal route /privacy).
+const PRIVACY_SLUG: Record<Locale, string> = {
+  es: "politica-de-privacidad",
+  en: "privacy-policy",
+  it: "informativa-sulla-privacy",
+  pt: "politica-de-privacidade",
+  fr: "politique-de-confidentialite",
+  nl: "privacybeleid",
+  de: "datenschutzerklaerung",
+};
 
 // Category subslug per locale, keyed by canonical collection handle.
 const CATEGORY_SUBSLUG: Record<string, Record<Locale, string>> = {
@@ -273,6 +283,10 @@ export function returnsPath(locale: Locale): string {
   return withPrefix(locale, `/${RETURNS_SLUG[locale]}`);
 }
 
+export function privacyPath(locale: Locale): string {
+  return withPrefix(locale, `/${PRIVACY_SLUG[locale]}`);
+}
+
 export function pagePath(locale: Locale, handle: string): string {
   return withPrefix(locale, `/${handle}`);
 }
@@ -312,6 +326,7 @@ export function publicToInternal(locale: Locale, publicRel: string): string {
     return `/product/${SLUG_TO_HANDLE[locale][second] ?? second}`;
   }
   if (first === RETURNS_SLUG[locale] && !second) return "/returns";
+  if (first === PRIVACY_SLUG[locale] && !second) return "/privacy";
   return publicRel;
 }
 
@@ -331,6 +346,12 @@ export function legacyRedirect(pathname: string): string | null {
     return second ? categoryPath(locale, second) : browsePath(locale);
   if (first === "product" && second) return productPath(locale, second);
   if (first === "returns" && !second) return returnsPath(locale);
+  // El pop-up enlazaba al slug español en todos los idiomas.
+  if (
+    !second &&
+    (first === "privacy" || (locale !== "es" && first === PRIVACY_SLUG.es))
+  )
+    return privacyPath(locale);
   return null;
 }
 
@@ -361,5 +382,6 @@ export function translatePath(
     return productPath(to, SLUG_TO_HANDLE[from][second] ?? second);
   }
   if (first === RETURNS_SLUG[from] && !second) return returnsPath(to);
+  if (first === PRIVACY_SLUG[from] && !second) return privacyPath(to);
   return withPrefix(to, rel); // static page / unknown
 }

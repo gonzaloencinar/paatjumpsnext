@@ -9,8 +9,10 @@ import {
   COL_BEADED,
   COL_PVC,
   pagePath,
+  privacyPath,
   returnsPath,
 } from "lib/i18n/routes";
+import { privacyTitle } from "lib/i18n/privacy-policy";
 import { returnsPolicy } from "lib/i18n/returns-policy";
 import { getDictionary } from "lib/i18n/dictionaries";
 import { Suspense } from "react";
@@ -55,12 +57,20 @@ export default async function Footer({
           >
             <FooterMenu menu={footerMenu} />
           </Suspense>
-          <Link
-            href={returnsPath(locale)}
-            className="mt-20 inline-block text-[13px] text-white/90 transition-opacity hover:opacity-85 md:mt-28"
-          >
-            {returnsPolicy[locale].title}
-          </Link>
+          <div className="mt-20 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-white/90 md:mt-28">
+            <Link
+              href={returnsPath(locale)}
+              className="transition-opacity hover:opacity-85"
+            >
+              {returnsPolicy[locale].title}
+            </Link>
+            <Link
+              href={privacyPath(locale)}
+              className="transition-opacity hover:opacity-85"
+            >
+              {privacyTitle[locale]}
+            </Link>
+          </div>
           <p className="mt-2 text-[13px] text-white/90">
             &copy; {copyrightDate} {copyrightName}
             {copyrightName.length && !copyrightName.endsWith(".")

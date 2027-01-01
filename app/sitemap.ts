@@ -6,6 +6,7 @@ import {
   homePath,
   languageAlternates,
   pagePath,
+  privacyPath,
   productPath,
   returnsPath,
 } from "lib/i18n/routes";
@@ -30,7 +31,7 @@ export const revalidate = 3600;
 // that's the reciprocity hreflang needs.
 function localized(
   path: (locale: Locale) => string,
-  lastModified: string,
+  lastModified?: string,
 ): Route[] {
   const url = (locale: Locale) =>
     `${baseUrl}${path(locale)}`.replace(/\/$/, "");
@@ -48,6 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routesMap = [
     ...localized(homePath, new Date().toISOString()),
     ...localized(returnsPath, new Date(RETURNS_UPDATED_AT).toISOString()),
+    ...localized(privacyPath),
   ];
 
   const collectionsPromise = getCollections().then((collections) =>
