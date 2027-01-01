@@ -1,6 +1,6 @@
 // Píxel de Meta «Web Paat Jumps» (docs/meta-pixel.md). Es distinto del de
-// FitComba, que vive en la misma cuenta. La compra no se mide aquí sino en el
-// servidor, con el webhook de pedidos (convex/metaPurchases.ts).
+// FitComba, que vive en la misma cuenta. La compra no se mide aquí: la
+// manda la app de Meta de Shopify desde el checkout.
 export const META_PIXEL_ID = "1887979068783060";
 
 type Fbq = {

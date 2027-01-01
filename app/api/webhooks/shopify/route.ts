@@ -356,9 +356,12 @@ export async function POST(request: Request) {
       // envío y cancelaciones en tiempo real (los importes de reembolso
       // exactos los reconcilia la sincronización de Convex).
       await handleOrderCreate(body as OrderPayload);
-      if (topic === "orders/create") {
-        await trackMetaPurchase(body as OrderPayload);
-      }
+      // Desactivado (2-ene-2027): la compra ya la manda a Meta la app de Meta
+      // de Shopify desde el checkout y se contaba doble. Si se quita el píxel
+      // de la app, descomentar. docs/meta-pixel.md.
+      // if (topic === "orders/create") {
+      //   await trackMetaPurchase(body as OrderPayload);
+      // }
     } else if (topic === "checkouts/create" || topic === "checkouts/update") {
       await handleCheckout(body as CheckoutPayload);
     } else if (topic === "refunds/create") {

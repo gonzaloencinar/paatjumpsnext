@@ -19,4 +19,6 @@ La tienda manda sus visitas a Shopify para que el panel calcule sesiones y tasa 
 
 ## Consentimiento
 
-Shopify decide a quién se puede medir según Configuración → Privacidad del cliente. A 1-ene-2027 exige consentimiento en España, y sin aviso de cookies no sale ningún evento de esos visitantes. Se comprueba en la consola con `Shopify.customerPrivacy.analyticsProcessingAllowed()`. No forzar el consentimiento desde el código.
+Shopify decide a quién se puede medir según Configuración → Privacidad del cliente. Desde el 1-ene-2027 no se exige consentimiento ni hay banner de cookies en ninguna región (decisión de Gonzalo, avisado de la normativa). Se comprueba en la consola con `Shopify.customerPrivacy.analyticsProcessingAllowed()`. No forzar el consentimiento desde el código.
+
+Sin esa exigencia, los píxeles de las apps también se ejecutan en el checkout. El de la app de Meta es el que manda las compras a Meta (ver `meta-pixel.md`): no desactivarlo sin volver a encender el envío propio.
