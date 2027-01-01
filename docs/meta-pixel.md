@@ -7,7 +7,7 @@
 | `PageView`         | Cada página                | `components/analytics/meta-pixel.tsx` |
 | `ViewContent`      | Ficha de producto          | `components/analytics/meta-pixel.tsx` |
 | `AddToCart`        | Añadir una comba o un pack | `components/cart/cart-context.tsx`    |
-| `InitiateCheckout` | Botón de pagar del carrito | `components/cart/modal.tsx`           |
+| `InitiateCheckout` | Llegada al checkout        | App de Meta de Shopify                |
 | `Purchase`         | Pago en el checkout        | App de Meta de Shopify                |
 
 - Solo funciona en `www.paatjumps.com`: ni en local ni en las previews.
@@ -25,6 +25,7 @@ No añadir otro píxel de compra en Shopify: contaría las ventas dos veces.
 
 Hasta el 2-ene-2027 la mandaba nuestro servidor (`convex/metaPurchases.ts`) con el aviso de pedido nuevo. Se desactivó porque el pedido #1052 llegó también por la app. La llamada está comentada en `app/api/webhooks/shopify/route.ts`; para volver a usarla, descomentarla y desactivar el píxel de la app en Shopify → Configuración → Eventos de clientes.
 
+- El `InitiateCheckout` del botón de pagar también está comentado, en `components/cart/modal.tsx`: volver a activarlo a la vez.
 - Las cookies `_fbp` y `_fbc` siguen viajando en el carrito como atributos ocultos y quedan en el pedido.
 - Solo pedidos de la tienda online (`source_name`: `channel:29425996`, el canal de nuestra app, o `web`), nunca los de prueba.
 - Token en `META_CAPI_TOKEN` (variables de Convex, producción).

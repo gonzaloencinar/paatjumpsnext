@@ -10,7 +10,7 @@ import { DEFAULT_OPTION } from "lib/constants";
 import { localeTag } from "lib/i18n/config";
 import { fill } from "lib/i18n/fill";
 import { productPath } from "lib/i18n/routes";
-import { metaItems, trackMeta } from "lib/meta-pixel";
+// import { metaItems, trackMeta } from "lib/meta-pixel"; // InitiateCheckout, abajo
 import { cartRopeCounts } from "lib/packs";
 import { ES_MAINLAND_THRESHOLD } from "lib/shipping";
 import { createUrl } from "lib/utils";
@@ -351,22 +351,25 @@ export default function CartModal() {
                   </div>
                   <form
                     action={redirectToCheckout.bind(null, locale)}
-                    onSubmit={() =>
-                      trackMeta("InitiateCheckout", {
-                        num_items: cart.totalQuantity,
-                        ...metaItems(
-                          cart.lines.map((line) => ({
-                            variantId: line.merchandise.id,
-                            quantity: line.quantity,
-                            price:
-                              Number(line.cost.totalAmount.amount) /
-                              line.quantity,
-                          })),
-                          cart.cost.totalAmount.currencyCode,
-                          Number(cart.cost.totalAmount.amount),
-                        ),
-                      })
-                    }
+                    // Desactivado (2-ene-2027): el inicio de pago ya lo manda a Meta
+                    // la app de Meta de Shopify desde el checkout y salía doble.
+                    // docs/meta-pixel.md.
+                    // onSubmit={() =>
+                    //   trackMeta("InitiateCheckout", {
+                    //     num_items: cart.totalQuantity,
+                    //     ...metaItems(
+                    //       cart.lines.map((line) => ({
+                    //         variantId: line.merchandise.id,
+                    //         quantity: line.quantity,
+                    //         price:
+                    //           Number(line.cost.totalAmount.amount) /
+                    //           line.quantity,
+                    //       })),
+                    //       cart.cost.totalAmount.currencyCode,
+                    //       Number(cart.cost.totalAmount.amount),
+                    //     ),
+                    //   })
+                    // }
                   >
                     <CheckoutButton />
                   </form>
